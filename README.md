@@ -37,7 +37,7 @@ Ein Installer passt für alle Kunden. Server, Telefon und Betreuer stehen in `in
 Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
 
 ```powershell
-./GetHelp-Setup-0.8.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+./GetHelp-Setup-0.8.1.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
 ```
 
 - Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
@@ -78,7 +78,7 @@ E-Mail im Mailprogramm des Betreuers, der Server verschickt selbst nichts an Kun
 Alles steht in einem Fenster mit den Seiten „Problem melden“, „Meine Meldung“ und „Dieser Computer“. Das Symbol im
 Infobereich öffnet jede davon, Strg+Alt+H direkt „Problem melden“.
 
-Das Logo stammt aus Edition 8 (blau). In der Seitenleiste drehen sich die Ringe wie in `animiert.svg`; in Remotesitzungen und
+Das Logo stammt aus Edition 8 (orange). In der Seitenleiste drehen sich die Ringe wie in `animiert.svg`; in Remotesitzungen und
 bei abgeschalteten Windows-Animationen steht es still.
 
 ## Ohne Internet
