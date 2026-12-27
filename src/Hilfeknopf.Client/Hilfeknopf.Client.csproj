@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>GetHelp</AssemblyName>
+    <RootNamespace>Hilfeknopf.Client</RootNamespace>
+    <ApplicationIcon>$(SendHelp)src\Hilfeknopf.Oberflaeche\hilfeknopf.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <Version>0.8.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Hilfeknopf.Oberflaeche" />
+    <ProjectReference Include="$(SendHelp)src\Hilfeknopf.Oberflaeche\Hilfeknopf.Oberflaeche.csproj" />
+    <ProjectReference Include="$(SendHelp)src\Hilfeknopf.Vertrag\Hilfeknopf.Vertrag.csproj" />
+    <None Include="hilfeknopf.beispiel.json" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="Hilfeknopf.Client.Tests" />
+  </ItemGroup>
+
+</Project>

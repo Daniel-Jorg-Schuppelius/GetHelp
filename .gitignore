@@ -424,3 +424,10 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Gebaute Programme
+ausgabe/
+
+# Angaben des Betreuers für den Installer und Konfiguration mit Kundencode
+installer/vorgaben.json
+hilfeknopf.json

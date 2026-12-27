@@ -1,1 +1,97 @@
 # GetHelp
+
+Mit GetHelp melden Kunden Störungen mit wenigen Klicks vom Windows-PC aus an ihren IT-Betreuer: ein Satz, die Dringlichkeit und auf Wunsch
+ein Bildschirmfoto. Vor dem Senden zeigt das Programm alle Diagnosedaten, und jede Gruppe lässt sich abwählen.
+Danach sieht der Kunde, wann seine Meldung gelesen wurde und wann der Rückruf kommt.
+
+Der Dienst, die Webübersicht und das Programm für den Betreuer liegen in [SendHelp](https://github.com/Daniel-Jorg-Schuppelius/SendHelp), dort
+steht auch das [Konzept](https://github.com/Daniel-Jorg-Schuppelius/SendHelp/blob/main/KONZEPT.md). Quelltext und Datenordner heißen nach dem Arbeitstitel Hilfeknopf.
+
+| Ordner | Inhalt |
+|---|---|
+| `src/Hilfeknopf.Client` | Windows-Client im Infobereich |
+| `installer` | Installer mit Inno Setup |
+| `tests` | Der Client wird gegen den echten Dienst aus SendHelp geprüft |
+
+## Bauen
+
+Gebraucht werden Windows und das .NET-10-SDK. Oberfläche und Schnittstelle teilt sich GetHelp mit SendHelp, deshalb gehören beide Ordner
+nebeneinander:
+
+```powershell
+git clone https://github.com/Daniel-Jorg-Schuppelius/SendHelp
+git clone https://github.com/Daniel-Jorg-Schuppelius/GetHelp
+cd GetHelp
+dotnet test
+```
+
+## Einrichten
+
+Ein Installer passt für alle Kunden. Server, Telefon und Betreuer stehen in `installer/vorgaben.json` (Vorlage:
+`vorgaben.beispiel.json`) und werden eingebaut, der Kundencode kommt beim Einrichten dazu. Gebaut wird mit Inno Setup 6:
+
+```powershell
+./installer/bauen.ps1    # ausgabe/Installer/GetHelp-Setup-<Version>.exe
+```
+
+Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
+
+```powershell
+./GetHelp-Setup-0.8.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+```
+
+- Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
+  Anmeldung, auf einem Terminalserver für jeden Benutzer.
+- Der Installer tauscht den Kundencode beim Server gegen einen dauerhaften Zugang für diesen PC. Danach darf der Code
+  ablaufen: Neue Benutzer am selben PC melden sich ohne ihn an. Ein Code gilt bis zum Ablauf für beliebig viele PCs, und je
+  Kunde können mehrere nebeneinander gelten. Der Zugang steht in `hilfeknopf.json` und kann nur Benutzer anmelden.
+- Fehlt der Kundencode bei `/VERYSILENT`, wird nichts installiert und der Rückgabewert ist 1. Auch bei einem falschen oder
+  abgelaufenen Code wird nichts installiert, außer der PC hat schon einen Zugang.
+- Ist der Server beim Installieren nicht erreichbar, bleibt der Code gespeichert. Dann muss jeder Benutzer GetHelp öffnen,
+  solange der Code gilt. Danach hilft nur, den Installer mit einem neuen Code noch einmal laufen zu lassen.
+- Update: den neuen Installer darüber laufen lassen, der Zugang bleibt. Bis 0.7 gab es noch keinen, deshalb fragt das erste
+  Update einmal nach einem Kundencode. Ohne neuen Code bleiben angemeldete Benutzer angemeldet, neue kommen nicht dazu. Laufende Clients werden dabei in allen
+  Sitzungen beendet, eine angefangene Meldung geht verloren. Neu gestartet wird nur der des angemeldeten Benutzers, bei
+  den anderen und bei einer Verteilung als SYSTEM startet er mit der nächsten Anmeldung.
+- Von einem Hilfe-Knopf bis 0.6 aus bleiben Kundencode, Anmeldung und Meldungen erhalten. Alte Symbole und der alte Autostart
+  verschwinden, der Programmordner heißt weiter `Hilfe-Knopf`.
+- PC einem anderen Kunden zuordnen: erst deinstallieren, dann mit dessen Kundencode installieren.
+- Die Deinstallation löscht bei allen Benutzern des PCs Schlüssel, Rückrufnummer, E-Mail-Adresse, letzte und wartende Meldungen. Wer
+  danach neu installiert, braucht einen gültigen Kundencode. Liegt AppData durch Ordnerumleitung auf einem
+  Dateiserver, bleiben die Dateien dort und sind von Hand zu löschen (`%APPDATA%\Hilfeknopf`).
+- Auf dem Server bleibt der Arbeitsplatz dabei stehen: `arbeitsplatz-loeschen` oder die Frist abwarten.
+- Ein eingerichteter Client verbindet sich einmal am Tag, damit der Server ihn nicht für aufgegeben hält. Hat sich noch
+  niemand angemeldet, meldet sich nur der PC.
+
+`bauen.ps1` signiert Client, Installer und Deinstallationsprogramm mit demselben selbst ausgestellten Zertifikat wie
+DataSend und DataClean. Der Schlüssel liegt im Zertifikatsspeicher des Herausgebers. Die Signatur zeigt, dass eine Datei
+unverändert ist. Windows kennt den Aussteller aber nicht und warnt weiter, je nach Einstellung verhindert es den Start.
+Das ändert nur ein Zertifikat einer anerkannten Stelle. Ohne den Schlüssel baut `-OhneSignatur`.
+
+Zum Entwickeln genügt `hilfeknopf.beispiel.json` neben der Exe als `hilfeknopf.json`. Außer auf dem eigenen Rechner
+muss der Server mit `https://` beginnen. Der Client meldet sich beim ersten Öffnen selbst an.
+
+Der Kunde kann eine Rückrufnummer, eine E-Mail-Adresse oder beides angeben. SendHelp und die Webübersicht öffnen damit eine
+E-Mail im Mailprogramm des Betreuers, der Server verschickt selbst nichts an Kunden. Das braucht den Server ab 0.7: Ein älterer
+überliest die Adresse ohne Fehler.
+
+Alles steht in einem Fenster mit den Seiten „Problem melden“, „Meine Meldung“ und „Dieser Computer“. Das Symbol im
+Infobereich öffnet jede davon, Strg+Alt+H direkt „Problem melden“.
+
+Das Logo stammt aus Edition 8 (blau). In der Seitenleiste drehen sich die Ringe wie in `animiert.svg`; in Remotesitzungen und
+bei abgeschalteten Windows-Animationen steht es still.
+
+## Ohne Internet
+
+Jede Meldung liegt schon vor dem ersten Versuch samt Bildschirmfoto in `%LOCALAPPDATA%\Hilfeknopf\wartend`, über DPAPI
+für den Windows-Benutzer verschlüsselt. Klappt das Senden nicht, zeigt der Client Telefonnummer und Kurzdiagnose und
+versucht es alle 30 Sekunden wieder, auch nach einem Neustart. Doppelt kommt nichts an, weil die Id gleich bleibt.
+
+- Nach 24 Stunden wird die Meldung gelöscht, und „Meine Meldung“ sagt dem Kunden, dass sie nicht angekommen ist.
+- Der Kunde kann eine wartende Meldung vorher löschen.
+- Lehnt der Server ab, etwa bei einem gesperrten Arbeitsplatz, wird nicht nachgesendet.
+- Der Empfänger zeigt bei verspäteten Meldungen „verspätet, geschrieben …“. Dringende lösen auch dann den Anruf aus.
+
+## Lizenz
+
+[Apache 2.0](LICENSE)
