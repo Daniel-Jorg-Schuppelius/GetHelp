@@ -45,7 +45,7 @@ kann. Einen mit eingebauten Vorgaben baut Inno Setup 6 auf dem eigenen PC:
 Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
 
 ```powershell
-./GetHelp-Setup-0.10.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+./GetHelp-Setup-0.11.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
 ```
 
 - Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
