@@ -11,8 +11,8 @@ internal sealed class SystemSeite : Seite {
     public override Control Eingabe => _kopieren;
 
     public SystemSeite() {
-        Rahmen.Seitenkopf(this, $"Dieser Computer: {Environment.MachineName}", "Ein Klick auf eine Angabe kopiert sie. Alles bleibt auf dem PC, bis du es selbst weitergibst.");
-        _daten = new Computerblatt { Location = new Point(24, 88), Size = new Size(763, 481), Anchor = Ui.AnchorAll, AccessibleName = "Systemdaten" };
+        Rahmen.Seitenkopf(this, "Dieser Computer", "Die AnyDesk-Nummer braucht dein IT-Betreuer für die Fernwartung. Ein Klick kopiert eine Angabe, gesendet wird hier nichts.");
+        _daten = new Computerblatt(mitUeberblick: true) { Location = new Point(24, 88), Size = new Size(763, 481), Anchor = Ui.AnchorAll, AccessibleName = "Systemdaten" };
         Controls.Add(_daten);
 
         _kopieren = Ui.Button(null, "Alles kopieren", 140, ButtonKind.Primary, IconKind.Copy);
@@ -27,7 +27,8 @@ internal sealed class SystemSeite : Seite {
         var sammlung = _sammlung = new Sammlung(Systemdaten.Alle);
         await sammlung.LesenAsync(() => {
             if (!IsDisposed && sammlung == _sammlung) {
-                _daten.Zeigen(sammlung.Anzeige());
+                var gruppen = sammlung.Anzeige();
+                _daten.Zeigen(gruppen, hinweise: Systemzeile.Auffaelliges(gruppen));
             }
         });
     }

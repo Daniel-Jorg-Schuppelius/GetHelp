@@ -45,7 +45,7 @@ kann. Einen mit eingebauten Vorgaben baut Inno Setup 6 auf dem eigenen PC:
 Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
 
 ```powershell
-./GetHelp-Setup-0.12.1.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+./GetHelp-Setup-0.12.2.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
 ```
 
 - Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
@@ -101,7 +101,7 @@ bei abgeschalteten Windows-Animationen steht es still.
 
 ## Release
 
-Ein Tag wie `v0.12.1` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp kommt
+Ein Tag wie `v0.12.2` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp kommt
 aus dessen Zweig `main`. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
 
 1. `./installer/bauen.ps1 -OhneVorgaben` ausführen.

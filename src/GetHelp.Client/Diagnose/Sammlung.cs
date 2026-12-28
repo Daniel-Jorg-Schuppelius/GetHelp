@@ -11,6 +11,7 @@ namespace GetHelp.Client.Diagnose;
 internal sealed class Sammlung(IReadOnlyList<Abschnitt> abschnitte) {
     public static readonly TimeSpan Hoechstdauer = TimeSpan.FromSeconds(5);
 
+    private const string Liest = SendHelp.Oberflaeche.Computerblatt.Liest;
     private readonly ConcurrentDictionary<string, DiagnoseGruppe> _gelesen = [];
     private readonly HashSet<string> _abgewaehlt = [];
 
@@ -40,5 +41,5 @@ internal sealed class Sammlung(IReadOnlyList<Abschnitt> abschnitte) {
 
     /// <summary>Dasselbe zum Anzeigen. Was noch fehlt, steht als "wird gelesen …" da.</summary>
     public IReadOnlyList<DiagnoseGruppe> Anzeige() => [.. abschnitte.Where(a => !_abgewaehlt.Contains(a.Schluessel))
-        .Select(a => _gelesen.TryGetValue(a.Schluessel, out var gruppe) ? gruppe : new DiagnoseGruppe(a.Schluessel, a.Titel, [new("wird gelesen …", "")]))];
+        .Select(a => _gelesen.TryGetValue(a.Schluessel, out var gruppe) ? gruppe : new DiagnoseGruppe(a.Schluessel, a.Titel, [new(Liest, "")]))];
 }
