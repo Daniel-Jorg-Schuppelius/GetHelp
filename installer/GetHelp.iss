@@ -91,7 +91,7 @@ var
   { So, wie sie in JSON stehen: Sonderzeichen als \uXXXX. }
   Server, Telefon, Betreuer: String;
   Kundencode, Geraet, AlterCode, AngemeldetMit: String;
-  CodeVorgegeben: Boolean;
+  CodeVorgegeben, ZugangAbgelehnt: Boolean;
 
 #include "Anmeldung.iss"
 
@@ -195,6 +195,11 @@ begin
   Kundencode := AlterCode;
   if Vorgabe <> '' then
     Kundencode := Bereinigt(Vorgabe);
+  { Beim Betreuer gelöscht oder gesperrt: Damit weiterzumachen ergäbe einen PC ohne Verbindung. Ein stilles Update fragt niemanden. }
+  if (Geraet <> '') and not WizardSilent and not ZugangGilt(Server, Geraet) then begin
+    Geraet := '';
+    ZugangAbgelehnt := True;
+  end;
   CodeVorgegeben := (Vorgabe <> '') and (Kundencode <> '');
   if WizardSilent and (Kundencode = '') and ((Geraet = '') or (Vorgabe <> '')) then begin
     { Kein Fenster: Bei einer Verteilung würde es niemand sehen. Der Rückgabewert ist 1. }
@@ -204,22 +209,28 @@ begin
 end;
 
 procedure InitializeWizard;
+var
+  Text: String;
 begin
   VorgabenSeite := CreateInputQueryPage(wpWelcome, 'IT-Betreuer', 'Wer hilft an diesem PC?',
     'Diese Angaben bekommst du von deinem IT-Betreuer. Die Telefonnummer zeigt GetHelp an, wenn der Server nicht erreichbar ist.');
   VorgabenSeite.Add('Adresse des Servers (https://…):', False);
   VorgabenSeite.Add('Telefonnummer:', False);
   VorgabenSeite.Add('Name des Betreuers:', False);
-  Seite := CreateInputQueryPage(VorgabenSeite.ID, 'Kundencode', 'Zu welchem Kunden gehört dieser PC?',
-    'Den Kundencode hast du von deinem IT-Betreuer bekommen. Er besteht aus fünf Gruppen mit je vier Zeichen.');
+  if Geraet <> '' then
+    Text := 'Dieser PC ist schon eingerichtet. Lass das Feld leer, dann bleibt es dabei. Mit einem neuen Kundencode wird er neu zugeordnet, und die gemerkten Meldungen auf diesem PC werden gelöscht.'
+  else if ZugangAbgelehnt then
+    Text := 'Der bisherige Zugang dieses PCs gilt nicht mehr. Bitte gib einen neuen Kundencode von deinem IT-Betreuer ein.'
+  else
+    Text := 'Den Kundencode hast du von deinem IT-Betreuer bekommen. Er besteht aus fünf Gruppen mit je vier Zeichen.';
+  Seite := CreateInputQueryPage(VorgabenSeite.ID, 'Kundencode', 'Zu welchem Kunden gehört dieser PC?', Text);
   Seite.Add('Kundencode:', False);
   Seite.Values[0] := Kundencode;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
-  { Bis 0.7 gab es keinen Zugang für den PC. Dann fragt auch ein Update noch einmal nach dem Code. }
-  Result := ((PageID = Seite.ID) and (CodeVorgegeben or ((Geraet <> '') and (AngemeldetMit = ''))))
+  Result := ((PageID = Seite.ID) and CodeVorgegeben)
     or ((PageID = VorgabenSeite.ID) and (Server <> '') and (VorgabenSeite.Values[0] = ''));
 end;
 
@@ -244,6 +255,8 @@ begin
   end;
   if CurPageID <> Seite.ID then
     Exit;
+  if (Trim(Seite.Values[0]) = '') and (Geraet <> '') then
+    Exit;
   Code := Bereinigt(Seite.Values[0]);
   if Code = '' then begin
     MsgBox('Der Kundencode ist unvollständig oder enthält falsche Zeichen. I, O, 0 und 1 kommen darin nicht vor.', mbError, MB_OK);
@@ -260,7 +273,12 @@ begin
         Result := False;
       end;
     anUnerreichbar:
-      Result := MsgBox('Der Server ist nicht erreichbar. Du kannst trotzdem installieren. Dann muss jeder Benutzer GetHelp öffnen, solange der Kundencode gilt.' + #13#10#13#10 + 'Trotzdem installieren?', mbConfirmation, MB_YESNO) = IDYES;
+      begin
+        Result := MsgBox('Der Server ist nicht erreichbar. Du kannst trotzdem installieren. Dann muss jeder Benutzer GetHelp öffnen, solange der Kundencode gilt.' + #13#10#13#10 + 'Trotzdem installieren?', mbConfirmation, MB_YESNO) = IDYES;
+        { Sonst bliebe der PC unbemerkt beim bisherigen Kunden. }
+        if Result then
+          Geraet := '';
+      end;
   end;
 end;
 
@@ -315,7 +333,7 @@ begin
     case Anmelden of
       anAbgelehnt:
         { Ein Update über eine Softwareverteilung soll nicht an einem alten Code in der Befehlszeile scheitern. }
-        if (Geraet = '') and (Kundencode <> AlterCode) then begin
+        if ((Geraet = '') or not WizardSilent) and (Kundencode <> AlterCode) then begin
           Result := 'Der Kundencode ist falsch oder abgelaufen.';
           Exit;
         end else
@@ -388,10 +406,35 @@ begin
   end;
 end;
 
+{ So heißt der Ordner zu einem Zugang, siehe Speicherort.cs. }
+function IstKennung(Name: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(Name) = 16;
+  for I := 1 to Length(Name) do
+    if Pos(Name[I], '0123456789abcdef') = 0 then
+      Result := False;
+end;
+
+procedure AblageEntfernen(Ordner: String);
+begin
+  DeleteFile(Ordner + '\zustand.dat.neu');
+  if FileExists(Ordner + '\zustand.dat') and not DeleteFile(Ordner + '\zustand.dat') then
+    Log('Bleibt liegen: ' + Ordner + '\zustand.dat');
+  if EchterOrdner(Ordner + '\wartend') then begin
+    WartendeEntfernen(Ordner + '\wartend');
+    RemoveDir(Ordner + '\wartend');
+  end;
+end;
+
 { Schlüssel, Rückrufnummer, letzte und wartende Meldungen. Nur die eigenen Dateien. RemoveDir entfernt nur leere Ordner. }
 procedure DatenEntfernen(Profil: String);
 var
   Ordner: String;
+  F: TFindRec;
+  Namen: TStringList;
+  I: Integer;
 begin
   if not EchterOrdner(Profil + '\AppData') then
     Exit;
@@ -404,9 +447,26 @@ begin
   end;
   Ordner := Profil + '\AppData\Local\' + Datenordner;
   if EchterOrdner(Profil + '\AppData\Local') and EchterOrdner(Ordner) then begin
-    if EchterOrdner(Ordner + '\wartend') then begin
-      WartendeEntfernen(Ordner + '\wartend');
-      RemoveDir(Ordner + '\wartend');
+    AblageEntfernen(Ordner); { Bis 0.12.0 lagen die wartenden Meldungen direkt hier. }
+    Namen := TStringList.Create;
+    try
+      if FindFirst(Ordner + '\*', F) then begin
+        try
+          repeat
+            if IstKennung(F.Name) then
+              Namen.Add(F.Name);
+          until not FindNext(F);
+        finally
+          FindClose(F);
+        end;
+      end;
+      for I := 0 to Namen.Count - 1 do
+        if EchterOrdner(Ordner + '\' + Namen[I]) then begin
+          AblageEntfernen(Ordner + '\' + Namen[I]);
+          RemoveDir(Ordner + '\' + Namen[I]);
+        end;
+    finally
+      Namen.Free;
     end;
     RemoveDir(Ordner);
   end;
@@ -424,6 +484,13 @@ begin
     { Die Systemkonten stehen dort mit %systemroot%, sie benutzen den Client nicht. }
     if RegQueryStringValue(HKLM, ProfilListe + '\' + Benutzer[I], 'ProfileImagePath', Profil) and (Pos('%', Profil) = 0) then
       DatenEntfernen(RemoveBackslash(Profil));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  { Neu zugeordnet: Die Clients sind beendet, und keiner liest das Alte noch. Hier verschwindet es auch bei denen, die sich nie wieder anmelden. }
+  if (CurStep = ssInstall) and (AngemeldetMit <> '') then
+    DatenAllerBenutzerEntfernen;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

@@ -280,7 +280,7 @@ internal sealed class Infobereich : ApplicationContext {
                     if (_zustand.Meldungen.Any(m => ReferenceEquals(m, meldung))) {
                         Uebernehmen(meldung, auskunft);
                     }
-                } catch (DienstFehler e) when (e.Status is not null) {
+                } catch (DienstFehler e) when (e.Status is not null and not HttpStatusCode.Unauthorized) {
                     // Etwa beim Betreuer gelöscht. Die anderen Meldungen gehen trotzdem weiter.
                     if (e.Status == HttpStatusCode.NotFound) {
                         _geloescht.Add(meldung.Id);
@@ -293,11 +293,27 @@ internal sealed class Infobereich : ApplicationContext {
         } finally {
             _fragtGerade = false;
         }
+        AbgemeldetZeigen();
         // Erst nach der Abfrage: Vielleicht ist die Meldung inzwischen erledigt oder gelöscht.
         if (!_startGeprueft) {
             _startGeprueft = true;
             if (OffeneFrage is { } gefragt) {
                 FrageZeigen(gefragt);
+            }
+        }
+    }
+
+    /// <summary>Kennt der Server den Arbeitsplatz nicht mehr, sind die Meldungen vergessen. Dann darf auch kein Fenster sie noch zeigen.</summary>
+    private void AbgemeldetZeigen() {
+        if (_zustand.Meldungen.Count > 0) {
+            return;
+        }
+        OffeneKleine?.SchliessenOhneRueckfrage();
+        if (Offenes is { Status.MeldungId: not null } fenster) {
+            fenster.Status.Leeren();
+            FragenZaehlen();
+            if (fenster.Sichtbar(fenster.Status)) {
+                fenster.Zeigen(fenster.Leer);
             }
         }
     }

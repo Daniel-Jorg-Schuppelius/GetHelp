@@ -41,12 +41,12 @@ internal static class Program {
             AppDialog.Show(e.Message, "GetHelp", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
-        var zustand = new Zustand(Path.Combine(testordner ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GetHelp"), "zustand.dat"));
+        var ort = new Speicherort(testordner ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GetHelp"), konfiguration);
+        ort.FremdesEntfernen(testordner ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GetHelp"));
+        var zustand = new Zustand(ort.Zustand);
         using var dienst = new Dienstverbindung(Dienstverbindung.NeuerHttpClient(konfiguration), konfiguration, zustand);
-        // Nicht im wandernden Profil: Diese Meldungen gehören zu diesem PC.
-        var schlange = new Warteschlange(Path.Combine(testordner ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GetHelp"), "wartend"));
+        var schlange = new Warteschlange(ort.Wartend);
         using var nachsender = new Nachsender(dienst, zustand, schlange, TimeProvider.System);
         using var infobereich = new Infobereich(konfiguration, zustand, dienst, nachsender);
 

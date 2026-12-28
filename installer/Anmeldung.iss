@@ -61,6 +61,25 @@ begin
       Result := Result + T[I];
 end;
 
+{ Falsch nur, wenn der Server den Zugang ausdrücklich ablehnt. Ohne Verbindung gilt er weiter. }
+function ZugangGilt(Server, Geraet: String): Boolean;
+var
+  Http: Variant;
+begin
+  Result := True;
+  try
+    Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Http.SetTimeouts(4000, 4000, 4000, 6000);
+    Http.Open('GET', RemoveBackslash(Server) + '/api/v1/geraet', False);
+    Http.SetRequestHeader('Authorization', 'Bearer ' + Geraet);
+    Http.Send('');
+    Log('Zugang des PCs: Status ' + IntToStr(Http.Status));
+    Result := Http.Status <> 401;
+  except
+    Log('Zugang des PCs: ' + GetExceptionMessage);
+  end;
+end;
+
 function PcAnmelden(Server, Code: String; var Geraet: String): TAnmeldung;
 var
   Http: Variant;

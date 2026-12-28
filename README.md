@@ -45,7 +45,7 @@ kann. Einen mit eingebauten Vorgaben baut Inno Setup 6 auf dem eigenen PC:
 Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
 
 ```powershell
-./GetHelp-Setup-0.12.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+./GetHelp-Setup-0.12.1.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
 ```
 
 - Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
@@ -57,7 +57,8 @@ Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus
   abgelaufenen Code wird nichts installiert, außer der PC hat schon einen Zugang.
 - Ist der Server beim Installieren nicht erreichbar, bleibt der Code gespeichert. Dann muss jeder Benutzer GetHelp öffnen,
   solange der Code gilt. Danach hilft nur, den Installer mit einem neuen Code noch einmal laufen zu lassen.
-- Update: den neuen Installer darüber laufen lassen, der Zugang bleibt. Bis 0.7 gab es noch keinen, deshalb fragt das erste
+- Update: den neuen Installer darüber laufen lassen und das Feld für den Kundencode leer lassen, der Zugang bleibt. Kennt der Server ihn nicht
+  mehr, verlangt der Installer einen neuen Code. Bis 0.7 gab es noch keinen, deshalb fragt das erste
   Update einmal nach einem Kundencode. Ohne neuen Code bleiben angemeldete Benutzer angemeldet, neue kommen nicht dazu. Laufende Clients werden dabei in allen
   Sitzungen beendet, eine angefangene Meldung geht verloren. Neu gestartet wird nur der des angemeldeten Benutzers, bei
   den anderen und bei einer Verteilung als SYSTEM startet er mit der nächsten Anmeldung.
@@ -69,10 +70,12 @@ Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus
 - Dabei sieht GitHub die IP-Adresse des Anschlusses und die installierte Version, sonst nichts. Wer keine Updates von selbst will,
   deaktiviert die Aufgabe. Ein neuer Installer schaltet sie wieder ein.
 - Welcher PC welche Version hat, zeigt die Webübersicht unter „Computer“.
-- PC einem anderen Kunden zuordnen: erst deinstallieren, dann mit dessen Kundencode installieren.
+- PC einem anderen Kunden zuordnen: den Installer mit dessen Kundencode laufen lassen. Dabei verschwinden Schlüssel, Rückrufnummer,
+  E-Mail-Adresse, letzte und wartende Meldungen aller Benutzer. Der Client liest sie auch dann nicht mehr, wenn sich eine Datei nicht
+  löschen lässt, denn seine Ablage hängt am Zugang des PCs (`%LOCALAPPDATA%\GetHelp\<Kennung>`).
+- Kennt der Server einen Benutzer nicht mehr oder ist er gesperrt, vergisst der Client dessen Meldungen bei der nächsten Abfrage.
 - Die Deinstallation löscht bei allen Benutzern des PCs Schlüssel, Rückrufnummer, E-Mail-Adresse, letzte und wartende Meldungen. Wer
-  danach neu installiert, braucht einen gültigen Kundencode. Liegt AppData durch Ordnerumleitung auf einem
-  Dateiserver, bleiben die Dateien dort und sind von Hand zu löschen (`%APPDATA%\GetHelp`).
+  danach neu installiert, braucht einen gültigen Kundencode.
 - Auf dem Server bleibt der Arbeitsplatz dabei stehen: `arbeitsplatz-loeschen` oder die Frist abwarten.
 - Ein eingerichteter Client verbindet sich einmal am Tag, damit der Server ihn nicht für aufgegeben hält. Hat sich noch
   niemand angemeldet, meldet sich nur der PC.
@@ -98,7 +101,7 @@ bei abgeschalteten Windows-Animationen steht es still.
 
 ## Release
 
-Ein Tag wie `v0.12.0` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp kommt
+Ein Tag wie `v0.12.1` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp kommt
 aus dessen Zweig `main`. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
 
 1. `./installer/bauen.ps1 -OhneVorgaben` ausführen.
@@ -110,7 +113,7 @@ von Hand installiert werden. Unter Actions lässt sich der Ablauf auch von Hand 
 
 ## Ohne Internet
 
-Jede Meldung liegt schon vor dem ersten Versuch samt Bildschirmfoto in `%LOCALAPPDATA%\GetHelp\wartend`, über DPAPI
+Jede Meldung liegt schon vor dem ersten Versuch samt Bildschirmfoto in `%LOCALAPPDATA%\GetHelp\<Kennung>\wartend`, über DPAPI
 für den Windows-Benutzer verschlüsselt. Klappt das Senden nicht, zeigt der Client Telefonnummer und Kurzdiagnose und
 versucht es alle 30 Sekunden wieder, auch nach einem Neustart. Doppelt kommt nichts an, weil die Id gleich bleibt.
 

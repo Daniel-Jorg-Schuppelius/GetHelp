@@ -115,6 +115,59 @@ public sealed class DienstTests : IDisposable {
     }
 
     [Fact]
+    public async Task NeuerZugangZeigtUndSendetNichtsVomBisherigenKunden() {
+        string Zugang(string kunde) => _server.Geraete.Anmelden(_server.Kundencodes.KundeAnlegen(kunde), Environment.MachineName).Schluessel;
+        var (wurzel, bisher) = (Path.Combine(_ordner, "lokal"), Path.Combine(_ordner, "bisher"));
+        var (alt, neu) = (Mit("") with { Geraet = Zugang("Kanzlei Alt") }, Mit("") with { Geraet = Zugang("Pflege Neu") });
+        var ablage = new Speicherort(wurzel, alt);
+        var zustand = new Zustand(ablage.Zustand);
+        using (var client = new Dienstverbindung(_server.CreateClient(), alt, zustand)) {
+            var m = _server.Meldung();
+            zustand.Merken(new GesendeteMeldung(m.Id, m.Text!, _server.Uhr.Jetzt.UtcDateTime, await client.MeldenAsync(m)));
+        }
+        new Warteschlange(ablage.Wartend).Ablegen(new WartendeMeldung(_server.Meldung() with { GeschriebenUm = _server.Uhr.Jetzt }, null));
+        Directory.CreateDirectory(bisher);
+        File.WriteAllText(Path.Combine(bisher, "zustand.dat"), "von 0.12.0");
+        Directory.CreateDirectory(Path.Combine(wurzel, "wartend"));
+        Directory.CreateDirectory(Path.Combine(wurzel, "Gehört nicht uns"));
+
+        // Ein Update ohne neuen Zugang behält alles.
+        new Speicherort(wurzel, alt).FremdesEntfernen(bisher);
+        Assert.Single(new Zustand(new Speicherort(wurzel, alt).Zustand).Meldungen);
+        Assert.Single(new Warteschlange(new Speicherort(wurzel, alt).Wartend).Alle());
+
+        var danach = new Speicherort(wurzel, neu);
+        var leer = new Zustand(danach.Zustand); // Schon vor dem Löschen, falls es scheitert.
+        Assert.Equal((null, 0, 0), (leer.Schluessel, leer.Meldungen.Count, new Warteschlange(danach.Wartend).Alle().Count));
+        danach.FremdesEntfernen(bisher);
+        Assert.Equal(["Gehört nicht uns"], Directory.GetDirectories(wurzel).Select(Path.GetFileName));
+        Assert.False(Directory.Exists(bisher));
+
+        using var dienst = new Dienstverbindung(_server.CreateClient(), neu, leer);
+        await dienst.MeldenAsync(_server.Meldung());
+        Assert.Equal(["Kanzlei Alt", "Pflege Neu"], _server.Arbeitsplaetze.Liste().Select(a => a.Kunde));
+    }
+
+    [Fact]
+    public async Task GeloeschterBenutzerVergisstSeineMeldungenUndMeldetSichErstMitDerNaechstenNeuAn() {
+        var geraet = _server.Geraete.Anmelden(_server.Kundencodes.KundeAnlegen("Muster GmbH"), Environment.MachineName).Schluessel;
+        var zustand = new Zustand(Datei);
+        using var client = new Dienstverbindung(_server.CreateClient(), Mit("") with { Geraet = geraet }, zustand);
+        var m = _server.Meldung();
+        zustand.Merken(new GesendeteMeldung(m.Id, m.Text!, _server.Uhr.Jetzt.UtcDateTime, await client.MeldenAsync(m)));
+        _server.Zugangsloeschung.ArbeitsplatzLoeschen(Assert.Single(_server.Arbeitsplaetze.Liste()).Id);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Assert.ThrowsAsync<DienstFehler>(() => client.AuskunftAsync(m.Id))).Status);
+        Assert.Empty(new Zustand(Datei).Meldungen);
+        Assert.True(await client.LebenszeichenAsync()); // Nur noch der PC.
+        Assert.Empty(_server.Arbeitsplaetze.Liste());
+
+        zustand.SchluesselMerken("vom Server gelöscht");
+        await client.MeldenAsync(_server.Meldung()); // Geht nicht verloren.
+        Assert.Single(_server.Arbeitsplaetze.Liste());
+    }
+
+    [Fact]
     public async Task EingerichteterPcMeldetSichOhneBenutzerUndSpaeterOhneKundencodeAn() {
         var geraet = _server.Geraete.Anmelden(_server.Kundencodes.KundeAnlegen("Muster GmbH", "1h"), Environment.MachineName).Schluessel;
         _server.Uhr.Jetzt += TimeSpan.FromDays(40);

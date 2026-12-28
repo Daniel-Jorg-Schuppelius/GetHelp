@@ -56,8 +56,16 @@ internal sealed class Dienstverbindung(HttpClient http, Konfiguration konfigurat
         }
     }
 
-    public Task<MeldungAuskunft> MeldenAsync(NeueMeldung meldung, CancellationToken abbruch = default) =>
-        SendenAsync<MeldungAuskunft>(HttpMethod.Post, "meldungen", () => JsonContent.Create(meldung), abbruch);
+    public async Task<MeldungAuskunft> MeldenAsync(NeueMeldung meldung, CancellationToken abbruch = default) {
+        Task<MeldungAuskunft> Senden() => SendenAsync<MeldungAuskunft>(HttpMethod.Post, "meldungen", () => JsonContent.Create(meldung), abbruch);
+        var angemeldet = zustand.Schluessel is not null;
+        try {
+            return await Senden().ConfigureAwait(false);
+        } catch (DienstFehler e) when (angemeldet && e.Status == HttpStatusCode.Unauthorized) {
+            // Nur wer gerade etwas melden will, meldet sich neu an. Einen gesperrten Benutzer oder PC weist der Server dabei wieder ab.
+            return await Senden().ConfigureAwait(false);
+        }
+    }
 
     /// <param name="bekannt">Nummer der letzten schon gespeicherten Nachricht. Daran sieht der Betreuer, was angekommen ist.</param>
     public Task<MeldungAuskunft> AuskunftAsync(Guid id, int bekannt = 0, CancellationToken abbruch = default) =>
@@ -81,15 +89,20 @@ internal sealed class Dienstverbindung(HttpClient http, Konfiguration konfigurat
 
     private async Task<T> SendenAsync<T>(HttpMethod methode, string pfad, Func<HttpContent>? inhalt, CancellationToken abbruch) {
         var schluessel = await SchluesselAsync(abbruch).ConfigureAwait(false);
-        using var antwort = await AnfrageAsync(methode, pfad, inhalt, schluessel, abbruch).ConfigureAwait(false);
-        return await LesenAsync<T>(antwort, abbruch).ConfigureAwait(false);
+        try {
+            using var antwort = await AnfrageAsync(methode, pfad, inhalt, schluessel, abbruch).ConfigureAwait(false);
+            return await LesenAsync<T>(antwort, abbruch).ConfigureAwait(false);
+        } catch (DienstFehler e) when (e.Status == HttpStatusCode.Unauthorized) {
+            zustand.Abgemeldet(schluessel);
+            throw;
+        }
     }
 
     private async Task<string> SchluesselAsync(CancellationToken abbruch) {
         await _anmeldung.WaitAsync(abbruch).ConfigureAwait(false);
         try {
             if (zustand.Schluessel is { } vorhanden) {
-                return vorhanden; // Auch wenn er gesperrt ist: Eine Sperre darf der Client nicht selbst umgehen.
+                return vorhanden;
             }
             var ich = new Registrierung(konfiguration.Kundencode, Environment.MachineName, $@"{Environment.UserDomainName}\{Environment.UserName}") {
                 Geraet = konfiguration.Geraet,

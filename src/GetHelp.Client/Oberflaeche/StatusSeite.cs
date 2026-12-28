@@ -100,6 +100,12 @@ internal sealed class StatusSeite : Seite {
         _verlauf.Zeigen(Rueckfragen.Verlauf(meldung, _betreuer));
     }
 
+    public void Leeren() {
+        _meldung = null;
+        _feld.Entwurf = new Entwurf("", null);
+        _verlauf.Zeigen([]);
+    }
+
     public void AnsEnde() => _verlauf.AnsEnde();
 
     public void Fehler(string text) {

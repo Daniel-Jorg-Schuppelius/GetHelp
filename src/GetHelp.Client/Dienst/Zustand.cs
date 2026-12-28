@@ -34,6 +34,9 @@ internal sealed class Zustand {
 
     public void SchluesselMerken(string schluessel) => Aendern(i => i with { Schluessel = schluessel });
 
+    /// <summary>Der Server kennt den Schlüssel nicht mehr: Damit sind auch die Meldungen dazu nicht mehr unsere.</summary>
+    public void Abgemeldet(string schluessel) => Aendern(i => i.Schluessel == schluessel ? i with { Schluessel = null, Meldungen = [] } : i);
+
     public void ErreichbarMerken(string? nummer, string? mail) => Aendern(i => i with { Rueckruf = nummer, Mail = mail });
 
     public void Merken(GesendeteMeldung meldung) => Aendern(i => i with {
