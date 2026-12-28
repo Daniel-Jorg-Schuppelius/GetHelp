@@ -39,14 +39,16 @@ internal static class Rueckfragen {
         [.. (a.Nachrichten ?? []).Reverse().TakeWhile(n => !n.VomKunden).Reverse()];
 
     /// <summary>Die Meldung selbst und alles, was danach geschrieben wurde. Der Hinweis zum Status steht an seiner Stelle dazwischen.</summary>
-    public static string Verlauf(GesendeteMeldung m, string betreuer) {
-        var danach = (m.Auskunft.Nachrichten ?? []).Select(n => (n.Um, Wer: n.VomKunden ? "Du" : betreuer, n.Text));
+    public static IReadOnlyList<Blase> Verlauf(GesendeteMeldung m, string betreuer) {
+        var danach = (m.Auskunft.Nachrichten ?? []).Select(n => (n.Um, n.VomKunden, n.Text));
         if (m.Auskunft.Hinweis is { } hinweis) {
-            danach = danach.Append((m.Auskunft.StatusUm, betreuer, hinweis)).OrderBy(t => t.Item1);
+            danach = danach.Append((m.Auskunft.StatusUm, false, hinweis)).OrderBy(t => t.Item1);
         }
-        return string.Join(Environment.NewLine + Environment.NewLine, danach.Prepend((m.GeschriebenUm, "Du", m.Text))
-            .Select(t => $"{t.Item2}, {Statustext.Um(t.Item1, "um")}:{Environment.NewLine}{t.Item3.ReplaceLineEndings()}"));
+        return [.. danach.Prepend((m.GeschriebenUm, true, m.Text)).Select(t => Blase(t.Item1, t.Item2, t.Item3, betreuer))];
     }
+
+    public static Blase Blase(DateTime um, bool selbst, string text, string betreuer) =>
+        new(selbst, $"{(selbst ? "Du" : betreuer)}, {Statustext.Um(um, "um")}", text);
 
     public static string Kurz(string text) => text.Length > 200 ? text[..200] + " …" : text;
 }

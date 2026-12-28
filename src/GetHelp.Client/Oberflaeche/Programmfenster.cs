@@ -85,7 +85,8 @@ internal sealed class Programmfenster : FuturisticForm {
     protected override void OnLoad(EventArgs e) {
         base.OnLoad(e);
         foreach (var seite in _seiten) {
-            seite.ScrollenAb(new Size(690, 634));
+            // Nur beim Melden braucht die Liste der Haken die volle Höhe.
+            seite.ScrollenAb(new Size(670, seite == Melden ? 634 : 540));
         }
         _navMelden = AddNavItem(IconKind.Chat, "Problem melden", (_, _) => Zeigen(Melden));
         _navMeldung = AddNavItem(IconKind.Document, "Meine Meldung", (_, _) => MeldungGewuenscht?.Invoke());
@@ -136,9 +137,9 @@ internal sealed class LeereSeite : Seite {
     public event Action? MeldenGewuenscht;
 
     public LeereSeite() {
-        Rahmen.Seitenkopf(this, "Meine Meldung", "Noch keine Meldung", "Hier steht später, ob deine Meldung gelesen ist und wann der Rückruf kommt.");
+        Rahmen.Seitenkopf(this, "Noch keine Meldung", "Hier steht später, ob deine Meldung gelesen ist und wann der Rückruf kommt.");
         var melden = Ui.Button(this, "Problem melden", 150, ButtonKind.Primary);
-        melden.Location = new Point(24, 120);
+        melden.Location = new Point(24, 90);
         melden.Click += (_, _) => MeldenGewuenscht?.Invoke();
     }
 }

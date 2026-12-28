@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Text.Json;
 using GetHelp.Client.Diagnose;
 using GetHelp.Client.Oberflaeche;
 using SendHelp.Vertrag;
@@ -70,7 +71,7 @@ public sealed class DiagnoseTests : IDisposable {
         ]);
         await sammlung.LesenAsync(() => { });
         sammlung.Waehlen("b", false);
-        foreach (var inhalt in new[] { sammlung.AlsText(), sammlung.AlsJson()!.Value.GetRawText() }) {
+        foreach (var inhalt in new[] { JsonSerializer.Serialize(sammlung.Anzeige()), sammlung.AlsJson()!.Value.GetRawText() }) {
             Assert.Contains("sichtbar", inhalt, StringComparison.Ordinal);
             Assert.DoesNotContain("abgewaehlt", inhalt, StringComparison.Ordinal);
         }

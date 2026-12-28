@@ -1,5 +1,6 @@
 using GetHelp.Client.Diagnose;
 using GetHelp.Client.Dienst;
+using SendHelp.Vertrag;
 
 namespace GetHelp.Client.Oberflaeche;
 
@@ -7,10 +8,10 @@ namespace GetHelp.Client.Oberflaeche;
 internal sealed class WarteSeite : Seite, IThemedControl {
     private readonly Konfiguration _konfiguration;
     private readonly Dienstverbindung _dienst;
-    private readonly Label _oben, _titel, _worum, _erklaerung;
-    private readonly ThemedTextBox _verbindung;
+    private readonly Label _titel, _worum, _erklaerung;
+    private readonly Datenblatt _verbindung;
     private readonly ThemedButton _loeschen, _schliessen;
-    private bool _prueft;
+    private bool _prueft, _gescheitert;
 
     public event Action? Schliessen;
 
@@ -20,23 +21,20 @@ internal sealed class WarteSeite : Seite, IThemedControl {
 
     public WarteSeite(Konfiguration konfiguration, Dienstverbindung dienst, Func<Guid, Task> loeschen) {
         (_konfiguration, _dienst) = (konfiguration, dienst);
-        (_oben, _titel, _worum) = Rahmen.Seitenkopf(this, "Meine Meldung", "", "");
-        _oben.Tag = "nostyle";
-        _erklaerung = Ui.Label(this, "", 21, 112, 766);
-        _erklaerung.Height = 72;
+        (_titel, _worum) = Rahmen.Seitenkopf(this, "", "");
+        _titel.Tag = "nostyle";
+        _erklaerung = Ui.Label(this, "", 21, 84, 766);
+        _erklaerung.Height = 64;
         _erklaerung.Anchor = Ui.AnchorTop;
 
-        var anrufen = Rahmen.Bereich(this, "Eilt es? Bitte anrufen", 196, 96, Ui.AnchorTop);
-        var telefon = Ui.Label(anrufen, konfiguration.Telefon, 13, 34, 770);
-        telefon.Font = Ui.HeroFont;
-        telefon.Height = 50;
+        var anrufen = Rahmen.Bereich(this, "Eilt es? Bitte anrufen", 158, 82, Ui.AnchorTop);
+        var telefon = Ui.Label(anrufen, konfiguration.Telefon, 15, 36, 768);
+        telefon.Font = Ui.SeitenFont;
+        telefon.Height = 34;
 
-        var vorlesen = Rahmen.Bereich(this, "Zum Vorlesen am Telefon", 300, 258, Ui.AnchorAll);
-        _verbindung = Ui.MultiLine(vorlesen, 20, 40, 763, 210);
-        _verbindung.Anchor = Ui.AnchorAll;
-        _verbindung.ReadOnly = true;
-        _verbindung.Font = AppTheme.MonoFont;
-        _verbindung.AccessibleName = "Kurzdiagnose der Verbindung";
+        var vorlesen = Rahmen.Bereich(this, "Zum Vorlesen am Telefon", 250, 308, Ui.AnchorAll);
+        _verbindung = new Datenblatt { Location = new Point(20, 42), Size = new Size(763, 258), Anchor = Ui.AnchorAll, AccessibleName = "Kurzdiagnose der Verbindung" };
+        vorlesen.Controls.Add(_verbindung);
 
         _loeschen = Ui.Button(this, "Meldung löschen", 160, ButtonKind.Danger, IconKind.Trash);
         _loeschen.Location = new Point(24, 583);
@@ -45,14 +43,14 @@ internal sealed class WarteSeite : Seite, IThemedControl {
             _loeschen.Enabled = false;
             await loeschen(Meldung!.Meldung.Id);
         };
-        _schliessen = Ui.Button(null, "Schließen", 110, ButtonKind.Primary);
+        _schliessen = Ui.Button(null, "Schließen", 110);
         _schliessen.Click += (_, _) => Schliessen?.Invoke();
         Rahmen.Knopfzeile(this, 787, 583, _schliessen);
     }
 
     public new void ApplyTheme() {
         base.ApplyTheme();
-        _oben.ForeColor = _loeschen.Visible ? AppTheme.Warning : AppTheme.Error;
+        _titel.ForeColor = _gescheitert ? AppTheme.Error : AppTheme.Warning;
     }
 
     public void Warten(WartendeMeldung meldung, string? grund) {
@@ -62,7 +60,7 @@ internal sealed class WarteSeite : Seite, IThemedControl {
         _erklaerung.Text = $"{grund ?? "Der Server war zuletzt nicht erreichbar."} Deine Meldung geht von selbst hinaus, sobald es wieder klappt. "
             + $"Versucht wird es bis {(meldung.GeschriebenUm + Warteschlange.Frist).ToLocalTime():dd.MM. HH:mm} Uhr. Der PC muss dafür an und du angemeldet sein.";
         _loeschen.Visible = _loeschen.Enabled = true;
-        _oben.ForeColor = AppTheme.Warning;
+        (_gescheitert, _titel.ForeColor) = (false, AppTheme.Warning);
     }
 
     /// <summary>Endgültig nicht angekommen. Gespeichert ist die Meldung dann nicht mehr, nur diese Seite zeigt sie noch.</summary>
@@ -72,7 +70,7 @@ internal sealed class WarteSeite : Seite, IThemedControl {
         _worum.Text = meldung.Meldung.Text!.ReplaceLineEndings(" ");
         _erklaerung.Text = $"{grund} Deine Meldung ist nicht angekommen und wird nicht mehr gesendet. Bitte ruf an.";
         _loeschen.Visible = false;
-        _oben.ForeColor = AppTheme.Error;
+        (_gescheitert, _titel.ForeColor) = (true, AppTheme.Error);
     }
 
     public async void VerbindungPruefen() {
@@ -80,11 +78,13 @@ internal sealed class WarteSeite : Seite, IThemedControl {
             return;
         }
         _prueft = true;
-        _verbindung.Text = $"Rechner: {Environment.MachineName}{Environment.NewLine}Verbindung wird geprüft …";
+        Zeigen([new("Rechner", Environment.MachineName), new("Verbindung", "wird geprüft …")]);
         var werte = await Verbindung.PruefenAsync(_konfiguration.Server, () => _dienst.ErreichbarAsync());
         _prueft = false;
         if (!IsDisposed) {
-            _verbindung.Text = string.Join(Environment.NewLine, werte.Select(w => $"{w.Name + ":",-17}{w.Wert}"));
+            Zeigen(werte);
         }
     }
+
+    private void Zeigen(IReadOnlyList<DiagnoseWert> werte) => _verbindung.Zeigen([new DiagnoseGruppe("", "", werte)]);
 }

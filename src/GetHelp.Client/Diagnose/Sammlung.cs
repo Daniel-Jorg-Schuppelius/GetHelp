@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text;
 using System.Text.Json;
 using SendHelp.Vertrag;
 
@@ -39,19 +38,7 @@ internal sealed class Sammlung(IReadOnlyList<Abschnitt> abschnitte) {
     public JsonElement? AlsJson() => Auswahl() is { Gruppen.Count: > 0 } d
         ? JsonSerializer.SerializeToElement(d, JsonSerializerOptions.Web) : null;
 
-    public string AlsText() {
-        var text = new StringBuilder();
-        foreach (var a in abschnitte.Where(a => !_abgewaehlt.Contains(a.Schluessel))) {
-            text.AppendLine(a.Titel);
-            if (_gelesen.TryGetValue(a.Schluessel, out var gruppe)) {
-                foreach (var w in gruppe.Werte) {
-                    text.Append("  ").Append(w.Name).Append(": ").AppendLine(w.Wert);
-                }
-            } else {
-                text.AppendLine("  wird gelesen …");
-            }
-            text.AppendLine();
-        }
-        return text.ToString().TrimEnd();
-    }
+    /// <summary>Dasselbe zum Anzeigen. Was noch fehlt, steht als "wird gelesen …" da.</summary>
+    public IReadOnlyList<DiagnoseGruppe> Anzeige() => [.. abschnitte.Where(a => !_abgewaehlt.Contains(a.Schluessel))
+        .Select(a => _gelesen.TryGetValue(a.Schluessel, out var gruppe) ? gruppe : new DiagnoseGruppe(a.Schluessel, a.Titel, [new("wird gelesen …", "")]))];
 }

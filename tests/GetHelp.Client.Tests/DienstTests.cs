@@ -219,9 +219,10 @@ public sealed class DienstTests : IDisposable {
             StatusUm = um.AddMinutes(5), Hinweis = "Schaue gleich",
             Nachrichten = [new Nachricht(1, um.AddMinutes(1), false, "Welcher?"), new Nachricht(2, um.AddMinutes(9), true, "Im Flur")],
         });
-        var zeilen = Rueckfragen.Verlauf(m, "Betreuer").Split(Environment.NewLine);
-        Assert.Equal(["Drucker geht nicht", "Welcher?", "Schaue gleich", "Im Flur"], zeilen.Where((_, i) => i % 3 == 1));
-        Assert.Equal(["Du", "Betreuer", "Betreuer", "Du"], zeilen.Where((_, i) => i % 3 == 0).Select(z => z.Split(',')[0]));
+        var blasen = Rueckfragen.Verlauf(m, "Betreuer");
+        Assert.Equal(["Drucker geht nicht", "Welcher?", "Schaue gleich", "Im Flur"], blasen.Select(b => b.Text));
+        Assert.Equal([true, false, false, true], blasen.Select(b => b.Selbst));
+        Assert.Equal(["Du", "Betreuer", "Betreuer", "Du"], blasen.Select(b => b.Kopf.Split(',')[0]));
     }
 
     private static MeldungAuskunft Auskunft() =>

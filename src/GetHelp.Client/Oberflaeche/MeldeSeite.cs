@@ -11,7 +11,8 @@ internal sealed class MeldeSeite : Seite {
     private readonly Nachsender _nachsender;
     private readonly Zustand _zustand;
     private readonly Konfiguration _konfiguration;
-    private readonly ThemedTextBox _text, _rueckruf, _mail, _vorschau;
+    private readonly ThemedTextBox _text, _rueckruf, _mail;
+    private readonly Datenblatt _vorschau;
     private readonly Label _hinweis, _servicezeit;
     private readonly ThemedButton _senden, _verwerfen;
     private readonly ThemedCheckBox _mitBild;
@@ -39,15 +40,15 @@ internal sealed class MeldeSeite : Seite {
 
     public MeldeSeite(Dienstverbindung dienst, Nachsender nachsender, Zustand zustand, Konfiguration konfiguration) {
         (_dienst, _nachsender, _zustand, _konfiguration) = (dienst, nachsender, zustand, konfiguration);
-        Rahmen.Seitenkopf(this, "Problem melden", "Was ist los?", "Beschreibe es kurz. Unten siehst du alles, was mitgeschickt wird.");
-        _text = Ui.MultiLine(this, 24, 108, 763, 74);
+        Rahmen.Seitenkopf(this, "Was ist los?", "Beschreibe es kurz. Unten siehst du alles, was mitgeschickt wird.");
+        _text = Ui.MultiLine(this, 24, 82, 763, 78);
         _text.Anchor = Ui.AnchorTop;
         _text.WordWrap = true;
         _text.MaxLength = Grenzen.Text;
         _text.AccessibleName = "Beschreibung";
         _text.PlaceholderText = "Zum Beispiel: Outlook öffnet sich nicht mehr.";
 
-        var wie = Rahmen.Bereich(this, "Wie dringend ist es?", 194, 146, Ui.AnchorTop);
+        var wie = Rahmen.Bereich(this, "Wie dringend ist es?", 174, 146, Ui.AnchorTop);
         Rahmen.Knopfreihe(wie, new Rectangle(20, 40, 763, 32),
             Stufe(Dringlichkeit.Arbeitsunfaehig, "Ich kann nicht arbeiten"), Stufe(Dringlichkeit.Stoert, "Stört"), Stufe(Dringlichkeit.Frage, "Frage"));
         Ui.Label(wie, "Rückruf unter", 17, 81);
@@ -61,7 +62,7 @@ internal sealed class MeldeSeite : Seite {
         _servicezeit = Rahmen.Zeilentext(wie, "", 506, 102, 277, leise: true);
         _servicezeit.Anchor = Ui.AnchorTop;
 
-        var was = Rahmen.Bereich(this, "Was wird gesendet?", 340, 227, Ui.AnchorAll);
+        var was = Rahmen.Bereich(this, "Was wird gesendet?", 324, 243, Ui.AnchorAll);
         for (var i = 0; i < _sammlung.Abschnitte.Count; i++) {
             var abschnitt = _sammlung.Abschnitte[i];
             var haken = Ui.Check(was, abschnitt.Titel, 20, 40 + i * 24);
@@ -74,11 +75,8 @@ internal sealed class MeldeSeite : Seite {
         }
         _mitBild = Ui.Check(was, "Bildschirmfoto", 20, 40 + _haken.Count * 24 + 6);
         _mitBild.CheckedChanged += async (_, _) => await BildWaehlenAsync();
-        _vorschau = Ui.MultiLine(was, 275, 40, 508, 179);
-        _vorschau.Anchor = Ui.AnchorAll;
-        _vorschau.ReadOnly = true;
-        _vorschau.Font = AppTheme.MonoFont;
-        _vorschau.AccessibleName = "Vorschau der gesendeten Daten";
+        _vorschau = new Datenblatt { Location = new Point(275, 42), Size = new Size(508, 193), Anchor = Ui.AnchorAll, AccessibleName = "Vorschau der gesendeten Daten", Spalte = 185 };
+        was.Controls.Add(_vorschau);
 
         _hinweis = Ui.Label(this, "", 24, 575, 500);
         _hinweis.Height = 48;
@@ -128,14 +126,14 @@ internal sealed class MeldeSeite : Seite {
     private void StufeWaehlen(Dringlichkeit gewaehlt) {
         _dringlichkeit = gewaehlt;
         foreach (var (stufe, knopf) in _stufen) {
-            knopf.Kind = stufe == gewaehlt ? ButtonKind.Primary : ButtonKind.Secondary;
+            knopf.Kind = stufe == gewaehlt ? ButtonKind.Selected : ButtonKind.Secondary;
             knopf.AccessibleDescription = stufe == gewaehlt ? "ausgewählt" : "";
         }
     }
 
     private void VorschauZeigen() {
         if (!IsDisposed) {
-            _vorschau.Text = _sammlung.AlsText() is { Length: > 0 } text ? text : "Es werden nur dein Text und die Rückrufnummer gesendet.";
+            _vorschau.Zeigen(_sammlung.Anzeige(), "Es werden nur dein Text und die Rückrufnummer gesendet.");
         }
     }
 

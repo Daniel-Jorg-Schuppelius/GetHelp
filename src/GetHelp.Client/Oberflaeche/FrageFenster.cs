@@ -6,7 +6,8 @@ namespace GetHelp.Client.Oberflaeche;
 /// <summary>Geht bei einer Rückfrage von selbst unten rechts auf, ohne die Tastatur zu übernehmen. Zeigt nur Frage und Antwortfeld.</summary>
 internal sealed class FrageFenster : FuturisticForm {
     private readonly Label _titel, _worum, _fehler;
-    private readonly ThemedTextBox _frage, _antwort;
+    private readonly Sprechblasen _frage;
+    private readonly ThemedTextBox _antwort;
     private readonly ThemedButton _senden, _spaeter;
     private readonly Antwortfeld _feld;
     private readonly string _betreuer, _anrufen;
@@ -38,14 +39,10 @@ internal sealed class FrageFenster : FuturisticForm {
         _worum = Ui.Label(this, "", 23, 47, 453, subtle: true);
         (_worum.Font, _worum.Height) = (Ui.SubtitleFont, 20);
         Controls.Add(new Panel { Location = new Point(24, 78), Size = new Size(452, 1), Tag = "separator" });
-        _frage = Ui.MultiLine(this, 24, 90, 452, 76);
-        _frage.BorderStyle = BorderStyle.None;
-        _frage.ReadOnly = _frage.WordWrap = true;
-        _frage.TabStop = false;
-        _frage.Font = Dpi.Font("Segoe UI", 10F);
-        _frage.AccessibleName = "Rückfrage";
-        Ui.Label(this, "Deine Antwort", 21, 170);
+        _frage = new Sprechblasen { Location = new Point(24, 92), Size = new Size(452, 90), AccessibleName = "Rückfrage", TabStop = false };
+        Controls.Add(_frage);
         _antwort = Ui.MultiLine(this, 24, 190, 452, 78);
+        _antwort.PlaceholderText = "Deine Antwort";
         _fehler = Ui.Label(this, "", 22, 276, 454, subtle: true);
         _fehler.Height = 34;
 
@@ -105,7 +102,7 @@ internal sealed class FrageFenster : FuturisticForm {
         _gesendet = false;
         _titel.Text = $"{_betreuer} fragt nach";
         _worum.Text = $"Zu deiner Meldung: {_meldung.Text.ReplaceLineEndings(" ")}";
-        Hinein(string.Join(Environment.NewLine + Environment.NewLine, Rueckfragen.Unbeantwortet(_meldung.Auskunft).Select(n => n.Text.ReplaceLineEndings())));
+        _frage.Zeigen(Offene());
         _antwort.Visible = _senden.Visible = true;
         (_spaeter.Text, _spaeter.Kind) = ("Später", ButtonKind.Secondary);
         if (!_feld.Angefangen) {
@@ -113,17 +110,10 @@ internal sealed class FrageFenster : FuturisticForm {
         }
     }
 
-    // Eine Bildlaufleiste nur, wenn die Frage länger ist als der Platz.
-    private void Hinein(string text) {
-        var hoehe = TextRenderer.MeasureText(text, _frage.Font, new Size(Dpi.S(440), 0),
-            TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl).Height;
-        _frage.ScrollBars = hoehe > Dpi.S(76) ? ScrollBars.Vertical : ScrollBars.None;
-        _frage.Text = text;
-        _frage.Select(0, 0);
-    }
+    private Blase[] Offene() => [.. Rueckfragen.Unbeantwortet(_meldung.Auskunft).Select(n => Rueckfragen.Blase(n.Um, false, n.Text, _betreuer))];
 
     private async Task SendenAsync() {
-        var text = _antwort.Text.Trim();
+        var (text, gefragt) = (_antwort.Text.Trim(), Offene());
         if (!await _feld.SendenAsync(_meldung.Id) || IsDisposed) {
             return;
         }
@@ -133,10 +123,10 @@ internal sealed class FrageFenster : FuturisticForm {
         }
         _gesendet = true;
         _titel.Text = "Antwort gesendet";
-        Hinein(text);
+        _frage.Zeigen([.. gefragt, Rueckfragen.Blase(DateTime.UtcNow, true, text, _betreuer)]);
         _antwort.Visible = _senden.Visible = false;
         (_fehler.ForeColor, _fehler.Text) = (AppTheme.SubtleText, _anrufen);
-        (_spaeter.Text, _spaeter.Kind) = ("Schließen", ButtonKind.Primary);
+        (_spaeter.Text, _spaeter.Kind) = ("Schließen", ButtonKind.Secondary);
         _spaeter.Select();
     }
 }
