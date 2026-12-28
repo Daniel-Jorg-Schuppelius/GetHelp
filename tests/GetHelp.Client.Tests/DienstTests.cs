@@ -25,10 +25,10 @@ public sealed class DienstTests : IDisposable {
     [Fact]
     public async Task MeldetSichEinmalAnUndSchicktMeldungMitDiagnoseUndBild() {
         var zustand = new Zustand(Datei);
-        using var client = Client(zustand, _server.Zugaenge.KundeAnlegen("Muster GmbH"));
+        using var client = Client(zustand, _server.Kundencodes.KundeAnlegen("Muster GmbH"));
         // Beim Öffnen des Fensters laufen Info und Meldung womöglich gleichzeitig los.
         await Task.WhenAll(client.InfoAsync(), client.InfoAsync(), client.InfoAsync());
-        Assert.Single(_server.Zugaenge.Arbeitsplaetze());
+        Assert.Single(_server.Arbeitsplaetze.Liste());
 
         var diagnose = JsonSerializer.SerializeToElement(
             new SendHelp.Vertrag.Diagnose([new(DiagnoseSchluessel.Fernwartung, "Fernwartung", [new("AnyDesk", "123 456 789")])]), JsonSerializerOptions.Web);
@@ -46,7 +46,7 @@ public sealed class DienstTests : IDisposable {
     [Fact]
     public async Task RueckfrageKommtAnUndWirdBeantwortet() {
         var zustand = new Zustand(Datei);
-        using var client = Client(zustand, _server.Zugaenge.KundeAnlegen("Muster GmbH"));
+        using var client = Client(zustand, _server.Kundencodes.KundeAnlegen("Muster GmbH"));
         var meldung = _server.Meldung();
         var alt = await client.MeldenAsync(meldung);
         var meldungen = _server.Services.GetRequiredService<Meldungen>();
@@ -106,24 +106,24 @@ public sealed class DienstTests : IDisposable {
 
     [Fact]
     public async Task GesperrterArbeitsplatzMeldetSichNichtSelbstNeuAn() {
-        using var client = Client(new Zustand(Datei), _server.Zugaenge.KundeAnlegen("Muster GmbH"));
+        using var client = Client(new Zustand(Datei), _server.Kundencodes.KundeAnlegen("Muster GmbH"));
         await client.InfoAsync();
-        _server.Zugaenge.ArbeitsplatzSperren(Assert.Single(_server.Zugaenge.Arbeitsplaetze()).Id);
+        _server.Arbeitsplaetze.Sperren(Assert.Single(_server.Arbeitsplaetze.Liste()).Id);
         var fehler = await Assert.ThrowsAsync<DienstFehler>(() => client.MeldenAsync(_server.Meldung()));
         Assert.Equal(HttpStatusCode.Unauthorized, fehler.Status);
-        Assert.Single(_server.Zugaenge.Arbeitsplaetze());
+        Assert.Single(_server.Arbeitsplaetze.Liste());
     }
 
     [Fact]
     public async Task EingerichteterPcMeldetSichOhneBenutzerUndSpaeterOhneKundencodeAn() {
-        var geraet = _server.Zugaenge.GeraetAnmelden(_server.Zugaenge.KundeAnlegen("Muster GmbH", "1h"), Environment.MachineName).Schluessel;
+        var geraet = _server.Geraete.Anmelden(_server.Kundencodes.KundeAnlegen("Muster GmbH", "1h"), Environment.MachineName).Schluessel;
         _server.Uhr.Jetzt += TimeSpan.FromDays(40);
         using var client = new Dienstverbindung(_server.CreateClient(), Mit("") with { Geraet = geraet }, new Zustand(Datei));
         Assert.True(await client.LebenszeichenAsync());
-        Assert.Empty(_server.Zugaenge.Arbeitsplaetze());
-        Assert.Equal(_server.Uhr.Jetzt.UtcDateTime, Assert.Single(_server.Zugaenge.Geraete(1)).ZuletztUm);
+        Assert.Empty(_server.Arbeitsplaetze.Liste());
+        Assert.Equal(_server.Uhr.Jetzt.UtcDateTime, Assert.Single(_server.Geraete.ZumKunden(1)).ZuletztUm);
         await client.InfoAsync();
-        Assert.Equal(1, Assert.Single(_server.Zugaenge.Geraete(1)).Benutzer);
+        Assert.Equal(1, Assert.Single(_server.Geraete.ZumKunden(1)).Benutzer);
     }
 
     [Theory]
@@ -143,16 +143,16 @@ public sealed class DienstTests : IDisposable {
 
     [Fact]
     public async Task LebenszeichenHaeltDenArbeitsplatzAktuellMeldetAberNieNeuAn() {
-        using var client = Client(new Zustand(Datei), _server.Zugaenge.KundeAnlegen("Muster GmbH"));
+        using var client = Client(new Zustand(Datei), _server.Kundencodes.KundeAnlegen("Muster GmbH"));
         Assert.False(await client.LebenszeichenAsync());
-        Assert.Empty(_server.Zugaenge.Arbeitsplaetze());
+        Assert.Empty(_server.Arbeitsplaetze.Liste());
         await client.InfoAsync();
         _server.Uhr.Jetzt += TimeSpan.FromDays(1);
         Assert.True(await client.LebenszeichenAsync());
-        Assert.Equal(_server.Uhr.Jetzt.UtcDateTime, Assert.Single(_server.Zugaenge.Arbeitsplaetze()).ZuletztUm);
-        _server.Zugaenge.KundeLoeschen("Muster GmbH");
+        Assert.Equal(_server.Uhr.Jetzt.UtcDateTime, Assert.Single(_server.Arbeitsplaetze.Liste()).ZuletztUm);
+        _server.Zugangsloeschung.KundeLoeschen("Muster GmbH");
         Assert.False(await client.LebenszeichenAsync());
-        Assert.Empty(_server.Zugaenge.Arbeitsplaetze());
+        Assert.Empty(_server.Arbeitsplaetze.Liste());
     }
 
     [Fact]

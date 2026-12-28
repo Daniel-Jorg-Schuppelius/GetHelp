@@ -20,7 +20,7 @@ public sealed class NachsendeTests : IDisposable {
         _leitung = new Leitung(_server.Server.CreateHandler());
         _zustand = new Zustand(Path.Combine(_ordner, "zustand.dat"));
         _dienst = new Dienstverbindung(new HttpClient(_leitung) { BaseAddress = new Uri("http://localhost/") },
-            new Konfiguration("https://localhost", _server.Zugaenge.KundeAnlegen("Muster GmbH"), "+49 331 0000000", "Betreuer"), _zustand);
+            new Konfiguration("https://localhost", _server.Kundencodes.KundeAnlegen("Muster GmbH"), "+49 331 0000000", "Betreuer"), _zustand);
         _empfaenger = _server.Empfaenger();
         _nachsender = Neu();
     }
@@ -119,7 +119,7 @@ public sealed class NachsendeTests : IDisposable {
         await _nachsender.SendenAsync(_server.Meldung(), null);
         _leitung.Stoerung = Stoerung.Keine;
         await _dienst.InfoAsync();
-        _server.Zugaenge.ArbeitsplatzSperren(Assert.Single(_server.Zugaenge.Arbeitsplaetze()).Id);
+        _server.Arbeitsplaetze.Sperren(Assert.Single(_server.Arbeitsplaetze.Liste()).Id);
         Assert.Equal(Ausgang.Abgelehnt, Assert.Single(await _nachsender.NachsendenAsync()).Ausgang);
         Assert.Equal(Ausgang.Abgelehnt, (await _nachsender.SendenAsync(_server.Meldung(), null)).Ausgang);
         Assert.Equal(0, Dateien());
