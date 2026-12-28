@@ -18,6 +18,8 @@ internal sealed class Dienstverbindung(HttpClient http, Konfiguration konfigurat
     public static HttpClient NeuerHttpClient(Konfiguration k) => new() {
         BaseAddress = new Uri(k.Server.TrimEnd('/') + "/"),
         Timeout = TimeSpan.FromSeconds(15),
+        // Daran sieht der Betreuer, welcher PC noch eine alte Version hat.
+        DefaultRequestHeaders = { UserAgent = { new ProductInfoHeaderValue("GetHelp", Programmupdate.Laufende.ToString()) } },
     };
 
     public Task<Info> InfoAsync(CancellationToken abbruch = default) =>

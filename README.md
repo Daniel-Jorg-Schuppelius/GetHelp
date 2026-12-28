@@ -45,7 +45,7 @@ kann. Einen mit eingebauten Vorgaben baut Inno Setup 6 auf dem eigenen PC:
 Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
 
 ```powershell
-./GetHelp-Setup-0.11.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+./GetHelp-Setup-0.12.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
 ```
 
 - Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
@@ -61,6 +61,14 @@ Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus
   Update einmal nach einem Kundencode. Ohne neuen Code bleiben angemeldete Benutzer angemeldet, neue kommen nicht dazu. Laufende Clients werden dabei in allen
   Sitzungen beendet, eine angefangene Meldung geht verloren. Neu gestartet wird nur der des angemeldeten Benutzers, bei
   den anderen und bei einer Verteilung als SYSTEM startet er mit der nächsten Anmeldung.
+- Ab 0.12 kommen Updates von selbst. Die Aufgabe „GetHelp Update“ in der Windows-Aufgabenplanung sucht einmal am Tag zwischen 10 und
+  14 Uhr auf GitHub, oder sobald der PC danach an ist. Sie läuft als SYSTEM, weil die Benutzer meist keine Administratorrechte haben, und
+  nimmt nur einen Installer an, der genauso signiert ist wie das installierte Programm. Solange jemand ein Fenster von GetHelp benutzt oder
+  Angefangenes darin steht, wartet sie bis zu vier Stunden und versucht es sonst am nächsten Tag. Danach startet GetHelp in allen Sitzungen
+  wieder, in denen es lief. Der Verlauf steht in `C:\Program Files\GetHelp\update\update.log`.
+- Dabei sieht GitHub die IP-Adresse des Anschlusses und die installierte Version, sonst nichts. Wer keine Updates von selbst will,
+  deaktiviert die Aufgabe. Ein neuer Installer schaltet sie wieder ein.
+- Welcher PC welche Version hat, zeigt die Webübersicht unter „Computer“.
 - PC einem anderen Kunden zuordnen: erst deinstallieren, dann mit dessen Kundencode installieren.
 - Die Deinstallation löscht bei allen Benutzern des PCs Schlüssel, Rückrufnummer, E-Mail-Adresse, letzte und wartende Meldungen. Wer
   danach neu installiert, braucht einen gültigen Kundencode. Liegt AppData durch Ordnerumleitung auf einem
@@ -90,11 +98,15 @@ bei abgeschalteten Windows-Animationen steht es still.
 
 ## Release
 
-Ein Tag wie `v0.9.0` baut auf GitHub ein Release mit `GetHelp-Setup-<Version>.exe`, auch wenn es dort zusammen mit einem neuen Release
-angelegt wird. Das Tag bestimmt die Version, SendHelp kommt aus dessen Zweig `main`. Schlägt ein Test fehl, kommt keine Datei dazu.
+Ein Tag wie `v0.12.0` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp kommt
+aus dessen Zweig `main`. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
 
-Signiert wird nur, wenn im Repository die Secrets `SIGN_CERTIFICATE` (PFX-Datei als Base64) und `SIGN_PASSWORD` stehen. Unter Actions
-lässt sich der Ablauf auch von Hand starten, dann entsteht kein Release.
+1. `./installer/bauen.ps1 -OhneVorgaben` ausführen.
+2. Den Entwurf auf GitHub bearbeiten, `ausgabe/Release/GetHelp-Setup-<Version>.exe` dazulegen und veröffentlichen. Ab dann holen ihn die PCs.
+
+Die Datei aus `ausgabe/Installer` enthält die eigenen Vorgaben und gehört nicht dorthin. Der Signaturschlüssel liegt absichtlich nicht bei
+GitHub: Wer nur das GitHub-Konto hat, kann so nichts an die Kunden verteilen. Geht der Schlüssel verloren, muss die nächste Version überall
+von Hand installiert werden. Unter Actions lässt sich der Ablauf auch von Hand starten, dann entsteht kein Release.
 
 ## Ohne Internet
 

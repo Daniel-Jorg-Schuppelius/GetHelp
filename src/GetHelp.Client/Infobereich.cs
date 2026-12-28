@@ -2,6 +2,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using GetHelp.Client.Dienst;
 using GetHelp.Client.Oberflaeche;
+using GetHelp.Client.Updates;
 using SendHelp.Vertrag;
 
 namespace GetHelp.Client;
@@ -17,6 +18,7 @@ internal sealed class Infobereich : ApplicationContext {
     private readonly ContextMenuStrip _menue = new() { Renderer = new ThemedMenuRenderer() };
     private readonly System.Windows.Forms.Timer _takt = new() { Interval = 10_000 };
     private readonly Tastenkuerzel _kuerzel;
+    private readonly InArbeit _inArbeit = new(Sitzungen.Eigene());
     private Programmfenster? _fenster;
     private FrageFenster? _frage;
     /// <summary>Endgültig nicht angekommen und noch nicht weggeklickt. Steht sonst nirgends mehr.</summary>
@@ -49,6 +51,7 @@ internal sealed class Infobereich : ApplicationContext {
         };
         _symbol.BalloonTipClicked += (_, _) => HinweisOeffnen();
         _kuerzel = new Tastenkuerzel(Melden);
+        _takt.Tick += (_, _) => _inArbeit.Setzen(Beschaeftigt);
         _takt.Tick += async (_, _) => await Task.WhenAll(StatusAbfragenAsync(), NachsendenAsync(), LebenszeichenAsync());
         _takt.Start();
     }
@@ -56,6 +59,11 @@ internal sealed class Infobereich : ApplicationContext {
     private GesendeteMeldung? OffeneFrage => Rueckfragen.Offene(_zustand.Meldungen, DateTime.UtcNow, _geloescht);
 
     private Programmfenster? Offenes => _fenster is { IsDisposed: false } ? _fenster : null;
+
+    /// <summary>Jemand benutzt gerade ein Fenster, oder es steht Angefangenes darin. Dann wartet ein Update.</summary>
+    private bool Beschaeftigt => Form.ActiveForm is not null || _sendetGerade
+        || Offenes is { } f && (f.Melden.Angefangen || f.Melden.Sendet || f.Status.Angefangen || f.Status.Sendet)
+        || OffeneKleine is { } k && (k.Angefangen || k.Sendet);
 
     private FrageFenster? OffeneKleine => _frage is { IsDisposed: false } ? _frage : null;
 
@@ -324,6 +332,7 @@ internal sealed class Infobereich : ApplicationContext {
         if (disposing) {
             _takt.Dispose();
             _kuerzel.Dispose();
+            _inArbeit.Dispose();
             _symbol.Dispose();
             _menue.Dispose();
             _fenster?.Dispose();

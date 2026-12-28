@@ -1,5 +1,6 @@
 using GetHelp.Client.Dienst;
 using GetHelp.Client.Oberflaeche;
+using GetHelp.Client.Updates;
 
 namespace GetHelp.Client;
 
@@ -12,6 +13,9 @@ internal static class Program {
 
     [STAThread]
     private static void Main(string[] argumente) {
+        if (StillesUpdate.Uebernimmt(argumente)) {
+            return;
+        }
         ApplicationConfiguration.Initialize();
         Programmsymbol.InTitelleisten();
         var testordner = Environment.GetEnvironmentVariable(OrdnerVariable);

@@ -11,6 +11,8 @@
   #error Bitte über installer\bauen.ps1 bauen.
 #endif
 
+#define Aufgabe "GetHelp Update"
+
 [Setup]
 ; Die AppId darf sich nie ändern, sonst gilt ein Update als zweite, getrennte Installation.
 AppId={{7C0B0D3E-3C0A-4B7E-9E55-5B1C7B0F6A42}
@@ -27,7 +29,7 @@ DisableProgramGroupPage=yes
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=..\ausgabe\Installer
+OutputDir=..\ausgabe\{#Ordner}
 OutputBaseFilename=GetHelp-Setup-{#AppVersion}
 SetupIconFile={#SendHelp}\src\SendHelp.Oberflaeche\sendhelp.ico
 UninstallDisplayIcon={app}\GetHelp.exe
@@ -53,6 +55,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Source: "{#BuildDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#BuildDir}\GetHelp.exe"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: KonfigurationSchreiben
 Source: "{#BuildDir}\vorgaben.json"; Flags: dontcopy
+Source: "update.xml"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{autoprograms}\GetHelp"; Filename: "{app}\GetHelp.exe"
@@ -63,12 +66,18 @@ Name: "{autodesktop}\GetHelp"; Filename: "{app}\GetHelp.exe"; Tasks: desktopicon
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "GetHelp"; ValueData: """{app}\GetHelp.exe"" /autostart"; Flags: uninsdeletevalue
 
 [Run]
+; Sucht täglich nach Updates, siehe StillesUpdate.cs. Als SYSTEM, weil die Benutzer meist keine Administratorrechte haben.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Create /F /TN ""{#Aufgabe}"" /XML ""{tmp}\update.xml"""; Flags: runhidden
 ; Mit den Rechten des Benutzers, nicht mit denen des Installers. Bei einer Verteilung als SYSTEM
 ; gibt es diesen Benutzer nicht, dann startet der Client bei der nächsten Anmeldung.
 Filename: "{app}\GetHelp.exe"; Parameters: "/autostart"; Flags: nowait runasoriginaluser; Check: not AlsSystem
 
+[UninstallRun]
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""{#Aufgabe}"""; Flags: runhidden; RunOnceId: "Aufgabe"
+
 [UninstallDelete]
 Type: files; Name: "{app}\gethelp.json"
+Type: filesandordirs; Name: "{app}\update"
 
 [Code]
 const
@@ -316,6 +325,19 @@ begin
     end;
   if DirExists(ExpandConstant('{app}')) and not ProgrammBeenden then
     Result := 'Das laufende Programm ließ sich nicht beenden. Bitte über das Symbol im Infobereich beenden und erneut versuchen.';
+end;
+
+{ Nach einem stillen Update den Client in allen Sitzungen wieder starten, in denen er lief. Auch wenn es gescheitert ist:
+  Dann hat Inno Setup die alte Fassung zurückgeholt, beendet ist sie trotzdem. }
+procedure DeinitializeSetup;
+var
+  Sitzungen: String;
+  Ergebnis: Integer;
+begin
+  Sitzungen := ExpandConstant('{param:SITZUNGEN|}');
+  if (Sitzungen <> '') and AlsSystem then
+    if not Exec(ExpandConstant('{autopf}\GetHelp\GetHelp.exe'), '/starten=' + Sitzungen, '', SW_HIDE, ewWaitUntilTerminated, Ergebnis) then
+      Log('Der Client startet erst mit der nächsten Anmeldung.');
 end;
 
 { Kein Verweis: Diese Ordner gehören den Benutzern, gelöscht wird aber mit Administratorrechten. Ein Verweis

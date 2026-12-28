@@ -1,6 +1,6 @@
-# Baut und testet GetHelp, sobald ein Versions-Tag gepusht oder auf GitHub mit einem Release angelegt wird, und hängt
-# den Installer an das Release. Das Tag bestimmt die Version: v1.0.0 ergibt 1.0.0.
-# Schlägt ein Schritt fehl, kommen keine Dateien dazu.
+# Baut und testet GetHelp, sobald ein Versions-Tag gepusht oder auf GitHub mit einem Release angelegt wird, und bereitet
+# das Release als Entwurf vor. Das Tag bestimmt die Version: v1.0.0 ergibt 1.0.0.
+# Schlägt ein Schritt fehl, entsteht kein Entwurf.
 #
 # Der manuelle Start ist ein Probelauf: Er baut dasselbe, legt die Dateien aber nur als Build-Artefakt ab.
 name: Release
@@ -15,7 +15,7 @@ on:
       version:
         description: Versionsnummer für den Probelauf
         required: true
-        default: 0.9.0
+        default: 0.12.0
 
 permissions:
   contents: write
@@ -59,32 +59,16 @@ jobs:
         working-directory: GetHelp
         run: dotnet test GetHelp.slnx -c Release --nologo
 
-      # Signiert wird nur, wenn im Repository ein Zertifikat hinterlegt ist: die Secrets SIGN_CERTIFICATE
-      # (PFX-Datei, Base64-kodiert) und SIGN_PASSWORD. Ohne sie entstehen dieselben Dateien unsigniert.
+      # Unsigniert und nur als Probe. Die Clients nehmen Updates ausschließlich mit der Signatur des Herausgebers an, und dessen
+      # Schlüssel liegt absichtlich nicht hier: Sonst könnte, wer das GitHub-Konto hat, Programme an alle Kunden verteilen.
       - name: Bauen und paketieren
         working-directory: GetHelp
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          SIGN_CERTIFICATE: ${{ secrets.SIGN_CERTIFICATE }}
-          SIGN_PASSWORD: ${{ secrets.SIGN_PASSWORD }}
-        run: |
-          $signatur = @{ OhneSignatur = $true }
-          if ($env:SIGN_CERTIFICATE) {
-              $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
-              try {
-                  [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_CERTIFICATE))
-                  $kennwort = if ($env:SIGN_PASSWORD) { ConvertTo-SecureString $env:SIGN_PASSWORD -AsPlainText -Force } else { [securestring]::new() }
-                  $zertifikat = Import-PfxCertificate $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $kennwort |
-                      Where-Object HasPrivateKey | Select-Object -First 1
-              } finally {
-                  Remove-Item $pfx -Force -ErrorAction Ignore
-              }
-              $signatur = @{ Zertifikat = $zertifikat.Thumbprint }
-          }
-          # Ohne Vorgaben: Das Release ist öffentlich, Server und Telefonnummer des Betreuers gehören nicht hinein.
-          ./installer/bauen.ps1 -OhneVorgaben -Version $env:VERSION @signatur
+        run: ./installer/bauen.ps1 -OhneVorgaben -OhneSignatur -Version $env:VERSION
 
-      - name: Release veröffentlichen
+      # Als Entwurf: Sichtbar und damit als Update angeboten wird es erst, wenn die signierte Datei dabei ist, siehe README.
+      - name: Release vorbereiten
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,15 +78,12 @@ jobs:
         run: |
           # gh meldet ein fehlendes Release über den Exitcode; das darf hier nicht abbrechen.
           $PSNativeCommandUseErrorActionPreference = $false
-          $dateien = "GetHelp/ausgabe/Installer/GetHelp-Setup-$env:VERSION.exe"
           gh release view $env:RELEASE_TAG *> $null
-          if ($LASTEXITCODE -eq 0) {
-              # Ein auf GitHub zusammen mit dem Tag angelegtes Release behält seinen Text.
-              gh release upload $env:RELEASE_TAG $dateien --clobber
-          } else {
-              gh release create $env:RELEASE_TAG $dateien --verify-tag --generate-notes --title "GetHelp $env:VERSION"
+          if ($LASTEXITCODE -ne 0) {
+              gh release create $env:RELEASE_TAG --draft --verify-tag --generate-notes --title "GetHelp $env:VERSION"
+              exit $LASTEXITCODE
           }
-          exit $LASTEXITCODE
+          exit 0
 
       - name: Als Build-Artefakt ablegen
         if: github.event_name != 'push'
@@ -110,5 +91,5 @@ jobs:
         with:
           name: GetHelp-${{ steps.version.outputs.version }}
           path: |
-            GetHelp/ausgabe/Installer/GetHelp-Setup-${{ steps.version.outputs.version }}.exe
+            GetHelp/ausgabe/Release/GetHelp-Setup-${{ steps.version.outputs.version }}.exe
           if-no-files-found: error

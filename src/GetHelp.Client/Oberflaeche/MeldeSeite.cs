@@ -36,6 +36,8 @@ internal sealed class MeldeSeite : Seite {
     /// <summary>Hier steht etwas, das noch niemand bekommen hat.</summary>
     public bool Angefangen => !_sendet && !string.IsNullOrWhiteSpace(_text.Text);
 
+    public bool Sendet => _sendet;
+
     public override Control Eingabe => _text;
 
     public MeldeSeite(Dienstverbindung dienst, Nachsender nachsender, Zustand zustand, Konfiguration konfiguration) {

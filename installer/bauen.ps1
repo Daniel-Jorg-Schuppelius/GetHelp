@@ -1,7 +1,7 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-    Baut ausgabe\Installer\GetHelp-Setup-<Version>.exe. Benötigt das .NET 10 SDK und Inno Setup 6.
+    Baut ausgabe\Installer\GetHelp-Setup-<Version>.exe, für das Release ausgabe\Release\GetHelp-Setup-<Version>.exe. Benötigt das .NET 10 SDK und Inno Setup 6.
 .PARAMETER Version
     Sonst gilt die Version aus dem Client-Projekt.
 .PARAMETER IsccPath
@@ -9,7 +9,8 @@
 .PARAMETER Zertifikat
     Fingerabdruck des Signaturzertifikats im Speicher des Benutzers. Voreingestellt ist dasselbe wie bei DataSend und DataClean.
 .PARAMETER OhneVorgaben
-    Baut Server, Telefon und Betreuer nicht ein, wie beim öffentlichen Release. Der Installer sucht oder fragt sie dann.
+    Für das öffentliche Release: baut Server, Telefon und Betreuer nicht ein. Der Installer sucht oder fragt sie dann.
+    Er landet in einem eigenen Ordner, damit nie der mit den eigenen Vorgaben hochgeladen wird.
 .PARAMETER OhneSignatur
     Nur zum Ausprobieren, etwa auf einem Rechner ohne den Signaturschlüssel.
 #>
@@ -57,6 +58,7 @@ if (-not $OhneVorgaben) {
     if ($vorgaben.Server -notlike 'https://*') { throw 'Der Server muss mit https:// beginnen.' }
 }
 
+$ordner = if ($OhneVorgaben) { 'Release' } else { 'Installer' }
 $bau = Join-Path ([IO.Path]::GetTempPath()) "gethelp-installer-$([guid]::NewGuid().ToString('n'))"
 try {
     # Unkomprimiert und ohne Auspacken nach TEMP: So startet der Client bei der Anmeldung schneller.
@@ -72,12 +74,12 @@ try {
     # Reines ASCII, damit der Installer den Text unverändert übernehmen kann.
     [ordered]@{ Server = $vorgaben.Server; Telefon = $vorgaben.Telefon; Betreuer = $vorgaben.Betreuer } |
         ConvertTo-Json -EscapeHandling EscapeNonAscii | Set-Content (Join-Path $bau 'vorgaben.json') -Encoding ascii
-    & $iscc "/DAppVersion=$Version" "/DBuildDir=$bau" "/DSendHelp=$sendHelp" @innoSignatur /Qp (Join-Path $PSScriptRoot 'GetHelp.iss')
+    & $iscc "/DAppVersion=$Version" "/DBuildDir=$bau" "/DSendHelp=$sendHelp" "/DOrdner=$ordner" @innoSignatur /Qp (Join-Path $PSScriptRoot 'GetHelp.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup ist gescheitert.' }
 } finally {
     if (Test-Path $bau) { Remove-Item $bau -Recurse -Force }
 }
-$ergebnis = Get-Item (Join-Path $wurzel "ausgabe\Installer\GetHelp-Setup-$Version.exe")
+$ergebnis = Get-Item (Join-Path $wurzel "ausgabe\$ordner\GetHelp-Setup-$Version.exe")
 $signatur = Get-AuthenticodeSignature $ergebnis
 if (-not $OhneSignatur -and ($signatur.SignerCertificate.Thumbprint -ne $Zertifikat -or -not $signatur.TimeStamperCertificate)) {
     throw 'Der Installer trägt nicht die erwartete Signatur mit Zeitstempel.'

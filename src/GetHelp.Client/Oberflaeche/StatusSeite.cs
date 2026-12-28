@@ -22,6 +22,7 @@ internal sealed class StatusSeite : Seite {
 
     /// <summary>Es steht eine Antwort im Feld, die noch nicht gesendet ist.</summary>
     public bool Angefangen => Beantwortbar && _feld.Angefangen;
+    public bool Sendet => _feld.Sendet;
 
     public void EntwurfUebernehmen(Entwurf entwurf) => _feld.Entwurf = entwurf;
 
