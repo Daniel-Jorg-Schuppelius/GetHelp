@@ -5,11 +5,11 @@ ein Bildschirmfoto. Vor dem Senden zeigt das Programm alle Diagnosedaten, und je
 Danach sieht der Kunde, wann seine Meldung gelesen wurde und wann der Rückruf kommt.
 
 Der Dienst, die Webübersicht und das Programm für den Betreuer liegen in [SendHelp](https://github.com/Daniel-Jorg-Schuppelius/SendHelp), dort
-steht auch das [Konzept](https://github.com/Daniel-Jorg-Schuppelius/SendHelp/blob/main/KONZEPT.md). Quelltext und Datenordner heißen nach dem Arbeitstitel Hilfeknopf.
+steht auch das [Konzept](https://github.com/Daniel-Jorg-Schuppelius/SendHelp/blob/main/KONZEPT.md).
 
 | Ordner | Inhalt |
 |---|---|
-| `src/Hilfeknopf.Client` | Windows-Client im Infobereich |
+| `src/GetHelp.Client` | Windows-Client im Infobereich |
 | `installer` | Installer mit Inno Setup |
 | `tests` | Der Client wird gegen den echten Dienst aus SendHelp geprüft |
 
@@ -27,8 +27,16 @@ dotnet test
 
 ## Einrichten
 
-Ein Installer passt für alle Kunden. Server, Telefon und Betreuer stehen in `installer/vorgaben.json` (Vorlage:
-`vorgaben.beispiel.json`) und werden eingebaut, der Kundencode kommt beim Einrichten dazu. Gebaut wird mit Inno Setup 6:
+Ein Installer passt für alle Kunden, der Kundencode kommt beim Einrichten dazu. Server, Telefon und Betreuer nimmt der Installer aus der
+ersten Quelle, die alle drei Angaben hat:
+
+1. fest eingebaut, wenn er mit eigener `installer/vorgaben.json` gebaut wurde (Vorlage: `vorgaben.beispiel.json`)
+2. aus einer `vorgaben.json` neben dem Installer
+3. aus der vorhandenen Installation, bei einem Update
+4. sonst fragt er danach
+
+Der Installer vom [Release](https://github.com/Daniel-Jorg-Schuppelius/GetHelp/releases) enthält keine Vorgaben, weil ihn jeder herunterladen
+kann. Einen mit eingebauten Vorgaben baut Inno Setup 6 auf dem eigenen PC:
 
 ```powershell
 ./installer/bauen.ps1    # ausgabe/Installer/GetHelp-Setup-<Version>.exe
@@ -37,15 +45,15 @@ Ein Installer passt für alle Kunden. Server, Telefon und Betreuer stehen in `in
 Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus einer Konsole mit Administratorrechten:
 
 ```powershell
-./GetHelp-Setup-0.8.1.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
+./GetHelp-Setup-0.9.0.exe /VERYSILENT /NORESTART /KUNDENCODE=XXXX-XXXX-XXXX-XXXX-XXXX
 ```
 
 - Installiert wird für den ganzen PC, mit Symbolen auf dem Desktop und im Startmenü. Der Client startet bei jeder
   Anmeldung, auf einem Terminalserver für jeden Benutzer.
 - Der Installer tauscht den Kundencode beim Server gegen einen dauerhaften Zugang für diesen PC. Danach darf der Code
   ablaufen: Neue Benutzer am selben PC melden sich ohne ihn an. Ein Code gilt bis zum Ablauf für beliebig viele PCs, und je
-  Kunde können mehrere nebeneinander gelten. Der Zugang steht in `hilfeknopf.json` und kann nur Benutzer anmelden.
-- Fehlt der Kundencode bei `/VERYSILENT`, wird nichts installiert und der Rückgabewert ist 1. Auch bei einem falschen oder
+  Kunde können mehrere nebeneinander gelten. Der Zugang steht in `gethelp.json` und kann nur Benutzer anmelden.
+- Fehlen der Kundencode oder die Vorgaben bei `/VERYSILENT`, wird nichts installiert und der Rückgabewert ist 1. Auch bei einem falschen oder
   abgelaufenen Code wird nichts installiert, außer der PC hat schon einen Zugang.
 - Ist der Server beim Installieren nicht erreichbar, bleibt der Code gespeichert. Dann muss jeder Benutzer GetHelp öffnen,
   solange der Code gilt. Danach hilft nur, den Installer mit einem neuen Code noch einmal laufen zu lassen.
@@ -53,12 +61,10 @@ Beim Kunden doppelklicken und den Kundencode eingeben, oder ohne Rückfragen aus
   Update einmal nach einem Kundencode. Ohne neuen Code bleiben angemeldete Benutzer angemeldet, neue kommen nicht dazu. Laufende Clients werden dabei in allen
   Sitzungen beendet, eine angefangene Meldung geht verloren. Neu gestartet wird nur der des angemeldeten Benutzers, bei
   den anderen und bei einer Verteilung als SYSTEM startet er mit der nächsten Anmeldung.
-- Von einem Hilfe-Knopf bis 0.6 aus bleiben Kundencode, Anmeldung und Meldungen erhalten. Alte Symbole und der alte Autostart
-  verschwinden, der Programmordner heißt weiter `Hilfe-Knopf`.
 - PC einem anderen Kunden zuordnen: erst deinstallieren, dann mit dessen Kundencode installieren.
 - Die Deinstallation löscht bei allen Benutzern des PCs Schlüssel, Rückrufnummer, E-Mail-Adresse, letzte und wartende Meldungen. Wer
   danach neu installiert, braucht einen gültigen Kundencode. Liegt AppData durch Ordnerumleitung auf einem
-  Dateiserver, bleiben die Dateien dort und sind von Hand zu löschen (`%APPDATA%\Hilfeknopf`).
+  Dateiserver, bleiben die Dateien dort und sind von Hand zu löschen (`%APPDATA%\GetHelp`).
 - Auf dem Server bleibt der Arbeitsplatz dabei stehen: `arbeitsplatz-loeschen` oder die Frist abwarten.
 - Ein eingerichteter Client verbindet sich einmal am Tag, damit der Server ihn nicht für aufgegeben hält. Hat sich noch
   niemand angemeldet, meldet sich nur der PC.
@@ -68,7 +74,7 @@ DataSend und DataClean. Der Schlüssel liegt im Zertifikatsspeicher des Herausge
 unverändert ist. Windows kennt den Aussteller aber nicht und warnt weiter, je nach Einstellung verhindert es den Start.
 Das ändert nur ein Zertifikat einer anerkannten Stelle. Ohne den Schlüssel baut `-OhneSignatur`.
 
-Zum Entwickeln genügt `hilfeknopf.beispiel.json` neben der Exe als `hilfeknopf.json`. Außer auf dem eigenen Rechner
+Zum Entwickeln genügt `gethelp.beispiel.json` neben der Exe als `gethelp.json`. Außer auf dem eigenen Rechner
 muss der Server mit `https://` beginnen. Der Client meldet sich beim ersten Öffnen selbst an.
 
 Der Kunde kann eine Rückrufnummer, eine E-Mail-Adresse oder beides angeben. SendHelp und die Webübersicht öffnen damit eine
@@ -81,9 +87,17 @@ Infobereich öffnet jede davon, Strg+Alt+H direkt „Problem melden“.
 Das Logo stammt aus Edition 8 (orange). In der Seitenleiste drehen sich die Ringe wie in `animiert.svg`; in Remotesitzungen und
 bei abgeschalteten Windows-Animationen steht es still.
 
+## Release
+
+Ein Tag wie `v0.9.0` baut auf GitHub ein Release mit `GetHelp-Setup-<Version>.exe`, auch wenn es dort zusammen mit einem neuen Release
+angelegt wird. Das Tag bestimmt die Version, SendHelp kommt aus dessen Zweig `main`. Schlägt ein Test fehl, kommt keine Datei dazu.
+
+Signiert wird nur, wenn im Repository die Secrets `SIGN_CERTIFICATE` (PFX-Datei als Base64) und `SIGN_PASSWORD` stehen. Unter Actions
+lässt sich der Ablauf auch von Hand starten, dann entsteht kein Release.
+
 ## Ohne Internet
 
-Jede Meldung liegt schon vor dem ersten Versuch samt Bildschirmfoto in `%LOCALAPPDATA%\Hilfeknopf\wartend`, über DPAPI
+Jede Meldung liegt schon vor dem ersten Versuch samt Bildschirmfoto in `%LOCALAPPDATA%\GetHelp\wartend`, über DPAPI
 für den Windows-Benutzer verschlüsselt. Klappt das Senden nicht, zeigt der Client Telefonnummer und Kurzdiagnose und
 versucht es alle 30 Sekunden wieder, auch nach einem Neustart. Doppelt kommt nichts an, weil die Id gleich bleibt.
 

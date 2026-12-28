@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>GetHelp</AssemblyName>
+    <RootNamespace>GetHelp.Client</RootNamespace>
+    <ApplicationIcon>$(SendHelp)src\SendHelp.Oberflaeche\sendhelp.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <Version>0.9.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="SendHelp.Oberflaeche" />
+    <ProjectReference Include="$(SendHelp)src\SendHelp.Oberflaeche\SendHelp.Oberflaeche.csproj" />
+    <ProjectReference Include="$(SendHelp)src\SendHelp.Vertrag\SendHelp.Vertrag.csproj" />
+    <None Include="gethelp.beispiel.json" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="GetHelp.Client.Tests" />
+  </ItemGroup>
+
+</Project>

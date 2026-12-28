@@ -1,4 +1,4 @@
-﻿{ Tauscht den Kundencode beim Server gegen den dauerhaften Zugang dieses PCs. Eingebunden von Hilfeknopf.iss. }
+﻿{ Tauscht den Kundencode beim Server gegen den dauerhaften Zugang dieses PCs. Eingebunden von GetHelp.iss. }
 type
   TAnmeldung = (anErfolg, anAbgelehnt, anUnerreichbar);
 
@@ -40,6 +40,22 @@ begin
   Result := '';
   for I := 1 to Length(T) do
     if (Ord(T[I]) < 32) or (Ord(T[I]) > 126) or (T[I] = '"') or (T[I] = '\') then
+      Result := Result + Format('\u%.4x', [Ord(T[I])])
+    else
+      Result := Result + T[I];
+end;
+
+{ Für Werte aus einer JSON-Datei: Deren Escapes bleiben, nur Umlaute und Ähnliches werden ersetzt. Endet ein Wert mit
+  einem Schrägstrich, hat JsonText ihn an einem \" abgeschnitten, dann gilt er als fehlend. }
+function NurAscii(T: String): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  if (T <> '') and (T[Length(T)] = '\') then
+    Exit;
+  for I := 1 to Length(T) do
+    if (Ord(T[I]) < 32) or (Ord(T[I]) > 126) then
       Result := Result + Format('\u%.4x', [Ord(T[I])])
     else
       Result := Result + T[I];

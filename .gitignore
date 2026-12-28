@@ -430,4 +430,4 @@ ausgabe/
 
 # Angaben des Betreuers für den Installer und Konfiguration mit Kundencode
 installer/vorgaben.json
-hilfeknopf.json
+gethelp.json
