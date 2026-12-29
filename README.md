@@ -4,22 +4,24 @@ Mit GetHelp melden Kunden Störungen mit wenigen Klicks vom Windows-PC aus an ih
 ein Bildschirmfoto. Vor dem Senden zeigt das Programm alle Diagnosedaten, und jede Gruppe lässt sich abwählen.
 Danach sieht der Kunde, wann seine Meldung gelesen wurde und wann der Rückruf kommt.
 
-Der Dienst, die Webübersicht und das Programm für den Betreuer liegen in [SendHelp](https://github.com/Daniel-Jorg-Schuppelius/SendHelp), dort
-steht auch das [Konzept](https://github.com/Daniel-Jorg-Schuppelius/SendHelp/blob/main/KONZEPT.md).
+Das Programm für den Betreuer liegt in [SendHelp](https://github.com/Daniel-Jorg-Schuppelius/SendHelp), Dienst und Webübersicht in
+[SendHelpWeb](https://github.com/Daniel-Jorg-Schuppelius/SendHelpWeb). Dort steht auch das
+[Konzept](https://github.com/Daniel-Jorg-Schuppelius/SendHelpWeb/blob/main/KONZEPT.md).
 
 | Ordner | Inhalt |
 |---|---|
 | `src/GetHelp.Client` | Windows-Client im Infobereich |
 | `installer` | Installer mit Inno Setup |
-| `tests` | Der Client wird gegen den echten Dienst aus SendHelp geprüft |
+| `tests` | Der Client wird gegen den echten Dienst aus SendHelpWeb geprüft |
 
 ## Bauen
 
-Gebraucht werden Windows und das .NET-10-SDK. Oberfläche und Schnittstelle teilt sich GetHelp mit SendHelp, deshalb gehören beide Ordner
-nebeneinander:
+Gebraucht werden Windows und das .NET-10-SDK. Oberfläche und Schnittstelle teilt sich GetHelp mit SendHelp, für die Tests kommt der Dienst
+aus SendHelpWeb dazu. Deshalb gehören die Ordner nebeneinander:
 
 ```powershell
 git clone https://github.com/Daniel-Jorg-Schuppelius/SendHelp
+git clone https://github.com/Daniel-Jorg-Schuppelius/SendHelpWeb
 git clone https://github.com/Daniel-Jorg-Schuppelius/GetHelp
 cd GetHelp
 dotnet test
@@ -101,8 +103,8 @@ bei abgeschalteten Windows-Animationen steht es still.
 
 ## Release
 
-Ein Tag wie `v0.12.2` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp kommt
-aus dessen Zweig `main`. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
+Ein Tag wie `v0.12.2` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp und
+SendHelpWeb kommen aus ihrem Zweig `main`. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
 
 1. `./installer/bauen.ps1 -OhneVorgaben` ausführen.
 2. Den Entwurf auf GitHub bearbeiten, `ausgabe/Release/GetHelp-Setup-<Version>.exe` dazulegen und veröffentlichen. Ab dann holen ihn die PCs.

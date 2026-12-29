@@ -15,14 +15,15 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="SendHelp.Vertrag" />
     <!-- Der Client wird gegen den echten Dienst geprüft, nicht gegen eine Nachbildung. -->
-    <Compile Include="$(SendHelp)tests\SendHelp.Server.Tests\Testdienst.cs" Link="Testdienst.cs" />
-    <Compile Include="$(SendHelp)tests\SendHelp.Server.Tests\Testbild.cs" Link="Testbild.cs" />
+    <Compile Include="$(SendHelpWeb)tests\SendHelp.Server.Tests\Testdienst.cs" Link="Testdienst.cs" />
+    <Compile Include="$(SendHelpWeb)tests\SendHelp.Server.Tests\Testbild.cs" Link="Testbild.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GetHelp.Client\GetHelp.Client.csproj" />
-    <ProjectReference Include="$(SendHelp)src\SendHelp.Server\SendHelp.Server.csproj" />
+    <ProjectReference Include="$(SendHelpWeb)src\SendHelp.Server\SendHelp.Server.csproj" />
   </ItemGroup>
 
 </Project>

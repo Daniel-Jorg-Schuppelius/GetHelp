@@ -2,7 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/GetHelp.Client/GetHelp.Client.csproj" />
     <Project Path="../SendHelp/src/SendHelp.Oberflaeche/SendHelp.Oberflaeche.csproj" />
-    <Project Path="../SendHelp/src/SendHelp.Server/SendHelp.Server.csproj" />
+    <Project Path="../SendHelpWeb/src/SendHelp.Server/SendHelp.Server.csproj" />
     <Project Path="../SendHelp/src/SendHelp.Vertrag/SendHelp.Vertrag.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -32,11 +32,17 @@ jobs:
           path: GetHelp
           persist-credentials: false
 
-      # Oberfläche, Schnittstelle und der Dienst für die Tests liegen dort, siehe Directory.Build.props.
+      # Oberfläche und Schnittstelle liegen in SendHelp, der Dienst für die Tests in SendHelpWeb, siehe Directory.Build.props.
       - uses: actions/checkout@v7
         with:
           repository: Daniel-Jorg-Schuppelius/SendHelp
           path: SendHelp
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Daniel-Jorg-Schuppelius/SendHelpWeb
+          path: SendHelpWeb
           persist-credentials: false
 
       - uses: actions/setup-dotnet@v5
