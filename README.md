@@ -11,21 +11,23 @@ Das Programm für den Betreuer liegt in [SendHelp](https://github.com/Daniel-Jor
 | Ordner | Inhalt |
 |---|---|
 | `src/GetHelp.Client` | Windows-Client im Infobereich |
+| `bibliotheken` | Submodule: [netDesktopClasses](https://github.com/DSchuppelius/netDesktopClasses) (Oberfläche, Updates) und [netSendHelpClasses](https://github.com/Daniel-Jorg-Schuppelius/netSendHelpClasses) (Chat, Computerangaben, Schnittstelle) |
 | `installer` | Installer mit Inno Setup |
 | `tests` | Der Client wird gegen den echten Dienst aus SendHelpWeb geprüft |
 
 ## Bauen
 
-Gebraucht werden Windows und das .NET-10-SDK. Oberfläche und Schnittstelle teilt sich GetHelp mit SendHelp, für die Tests kommt der Dienst
-aus SendHelpWeb dazu. Deshalb gehören die Ordner nebeneinander:
+Gebraucht werden Windows und das .NET-10-SDK. GetHelp baut für sich allein, die Bibliotheken kommen als Submodule
+mit. Nur für die Tests gehört SendHelpWeb in den Ordner daneben:
 
 ```powershell
-git clone https://github.com/Daniel-Jorg-Schuppelius/SendHelp
 git clone https://github.com/Daniel-Jorg-Schuppelius/SendHelpWeb
-git clone https://github.com/Daniel-Jorg-Schuppelius/GetHelp
+git clone --recurse-submodules https://github.com/Daniel-Jorg-Schuppelius/GetHelp
 cd GetHelp
 dotnet test
 ```
+
+Einen neuen Stand der Bibliotheken übernimmt `git submodule update --remote`, danach testen und einchecken. Bis dahin bleibt der bisherige.
 
 ## Einrichten
 
@@ -103,8 +105,8 @@ bei abgeschalteten Windows-Animationen steht es still.
 
 ## Release
 
-Ein Tag wie `v0.12.2` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, SendHelp und
-SendHelpWeb kommen aus ihrem Zweig `main`. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
+Ein Tag wie `v0.12.2` testet und baut auf GitHub und legt einen Entwurf für das Release an. Das Tag bestimmt die Version, der Dienst für
+die Tests kommt aus dem Zweig `main` von SendHelpWeb. Schlägt ein Test fehl, entsteht kein Entwurf. Danach fehlt nur noch der signierte Installer vom eigenen PC:
 
 1. `./installer/bauen.ps1 -OhneVorgaben` ausführen.
 2. Den Entwurf auf GitHub bearbeiten, `ausgabe/Release/GetHelp-Setup-<Version>.exe` dazulegen und veröffentlichen. Ab dann holen ihn die PCs.

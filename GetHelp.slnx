@@ -1,9 +1,13 @@
 <Solution>
+  <Folder Name="/bibliotheken/">
+    <Project Path="bibliotheken/netDesktopClasses/src/DesktopClasses.Oberflaeche/DesktopClasses.Oberflaeche.csproj" />
+    <Project Path="bibliotheken/netDesktopClasses/src/DesktopClasses.Updates/DesktopClasses.Updates.csproj" />
+    <Project Path="bibliotheken/netSendHelpClasses/src/SendHelp.Oberflaeche/SendHelp.Oberflaeche.csproj" />
+    <Project Path="bibliotheken/netSendHelpClasses/src/SendHelp.Vertrag/SendHelp.Vertrag.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/GetHelp.Client/GetHelp.Client.csproj" />
-    <Project Path="../SendHelp/src/SendHelp.Oberflaeche/SendHelp.Oberflaeche.csproj" />
     <Project Path="../SendHelpWeb/src/SendHelp.Server/SendHelp.Server.csproj" />
-    <Project Path="../SendHelp/src/SendHelp.Vertrag/SendHelp.Vertrag.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GetHelp.Client.Tests/GetHelp.Client.Tests.csproj" />

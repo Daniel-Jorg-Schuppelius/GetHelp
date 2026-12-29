@@ -11,8 +11,7 @@
     <!-- CA1848/CA1873: LoggerMessage-Delegates lohnen sich bei den wenigen Logzeilen nicht.
          CA1710: Die Endung "Exception" passt nicht zu deutschen Namen wie ApiFehler. -->
     <NoWarn>$(NoWarn);CA1848;CA1873;CA1710</NoWarn>
-    <!-- Oberfläche und Schnittstelle kommen aus SendHelp, der Dienst für die Tests aus SendHelpWeb, üblicherweise im Ordner daneben. -->
-    <SendHelp Condition="'$(SendHelp)' == ''">$(MSBuildThisFileDirectory)..\SendHelp\</SendHelp>
+    <!-- Nur für die Tests: Der echte Dienst kommt aus SendHelpWeb, üblicherweise im Ordner daneben. -->
     <SendHelpWeb Condition="'$(SendHelpWeb)' == ''">$(MSBuildThisFileDirectory)..\SendHelpWeb\</SendHelpWeb>
   </PropertyGroup>
 

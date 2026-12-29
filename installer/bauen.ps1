@@ -24,7 +24,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $wurzel = Split-Path $PSScriptRoot
-$sendHelp = Join-Path (Split-Path $wurzel) 'SendHelp'
 $projekt = Join-Path $wurzel 'src\GetHelp.Client\GetHelp.Client.csproj'
 if (-not $Version) { $Version = ([xml](Get-Content $projekt -Raw)).SelectSingleNode('//Version').InnerText }
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Ungültige Version '$Version'. Erwartet wird die Form 1.0.0." }
@@ -74,7 +73,7 @@ try {
     # Reines ASCII, damit der Installer den Text unverändert übernehmen kann.
     [ordered]@{ Server = $vorgaben.Server; Telefon = $vorgaben.Telefon; Betreuer = $vorgaben.Betreuer } |
         ConvertTo-Json -EscapeHandling EscapeNonAscii | Set-Content (Join-Path $bau 'vorgaben.json') -Encoding ascii
-    & $iscc "/DAppVersion=$Version" "/DBuildDir=$bau" "/DSendHelp=$sendHelp" "/DOrdner=$ordner" @innoSignatur /Qp (Join-Path $PSScriptRoot 'GetHelp.iss')
+    & $iscc "/DAppVersion=$Version" "/DBuildDir=$bau" "/DOrdner=$ordner" @innoSignatur /Qp (Join-Path $PSScriptRoot 'GetHelp.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Inno Setup ist gescheitert.' }
 } finally {
     if (Test-Path $bau) { Remove-Item $bau -Recurse -Force }

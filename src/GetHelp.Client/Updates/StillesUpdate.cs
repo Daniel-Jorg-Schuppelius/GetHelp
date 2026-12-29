@@ -45,7 +45,7 @@ internal static class StillesUpdate {
 
     private static async Task SuchenAsync(string programm, string ordner) {
         Directory.CreateDirectory(ordner);
-        using var updates = new Programmupdate(Programmupdate.NeuerHttpClient("GetHelp"), "GetHelp", v => $"GetHelp-Setup-{v}.exe", programm);
+        using var updates = new Programmupdate(Programmupdate.NeuerHttpClient("GetHelp"), "Daniel-Jorg-Schuppelius", "GetHelp", v => $"GetHelp-Setup-{v}.exe", programm);
         if (await updates.SuchenAsync(Programmupdate.Laufende).ConfigureAwait(false) is not { } neu) {
             Aufraeumen(ordner, behalten: null);
             return;
