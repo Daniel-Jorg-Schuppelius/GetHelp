@@ -2,7 +2,7 @@ using GetHelp.Client.Diagnose;
 
 namespace GetHelp.Client.Oberflaeche;
 
-/// <summary>"Dieser Computer": AnyDesk-ID und Systemdaten zum Vorlesen oder Kopieren. Sendet nichts.</summary>
+/// <summary>"Dieser Computer": Nummern für die Fernwartung und Systemdaten zum Vorlesen oder Kopieren. Sendet nichts.</summary>
 internal sealed class SystemSeite : Seite {
     private readonly Computerblatt _daten;
     private readonly ThemedButton _kopieren;
@@ -11,7 +11,7 @@ internal sealed class SystemSeite : Seite {
     public override Control Eingabe => _kopieren;
 
     public SystemSeite() {
-        Rahmen.Seitenkopf(this, "Dieser Computer", "Die AnyDesk-Nummer braucht dein IT-Betreuer für die Fernwartung. Ein Klick kopiert eine Angabe, gesendet wird hier nichts.");
+        Rahmen.Seitenkopf(this, "Dieser Computer", "Die Nummer für die Fernwartung braucht dein IT-Betreuer zum Verbinden. Ein Klick kopiert eine Angabe, gesendet wird hier nichts.");
         _daten = new Computerblatt(mitUeberblick: true) { Location = new Point(24, 88), Size = new Size(763, 481), Anchor = Ui.AnchorAll, AccessibleName = "Systemdaten" };
         Controls.Add(_daten);
 

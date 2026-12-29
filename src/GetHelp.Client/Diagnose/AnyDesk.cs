@@ -68,5 +68,5 @@ internal static class AnyDesk {
     private static string? Wert(string zeile, string anfang) =>
         zeile.StartsWith(anfang, StringComparison.Ordinal) && zeile[anfang.Length..].Trim() is { Length: > 0 } wert ? wert : null;
 
-    public static string Lesbar(string id) => SendHelp.Vertrag.AnyDeskZiel.Lesbar(id);
+    public static string Lesbar(string id) => SendHelp.Vertrag.Fernziel.Lesbar(id);
 }

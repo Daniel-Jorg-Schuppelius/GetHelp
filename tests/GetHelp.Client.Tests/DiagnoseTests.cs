@@ -25,6 +25,28 @@ public sealed class DiagnoseTests : IDisposable {
         ], AnyDesk.Suchen(_ordner));
     }
 
+    [Theory]
+    [InlineData(246813579, null, "246813579")]
+    [InlineData(-1294967296, null, "3000000000")] // Zehnstellig, als DWORD negativ.
+    [InlineData(5, 1234567890L, "1234567890")]
+    [InlineData(0, null, null)]
+    [InlineData(null, null, null)]
+    public void LiestDieTeamViewerId(int? kurz, long? lang, string? id) {
+        var pfad = @"Software\GetHelp.Test\" + Guid.NewGuid().ToString("N");
+        using var schluessel = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(pfad);
+        try {
+            if (kurz is { } k) {
+                schluessel.SetValue("ClientID", k, Microsoft.Win32.RegistryValueKind.DWord);
+            }
+            if (lang is { } l) {
+                schluessel.SetValue("ClientID_64", l, Microsoft.Win32.RegistryValueKind.QWord);
+            }
+            Assert.Equal(id, TeamViewer.Lesen(schluessel));
+        } finally {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(pfad);
+        }
+    }
+
     [Fact]
     public void KennwortHashWirdNichtUebernommen() {
         Anlegen("", "ad.security.permission_profiles._unattended_access.pwd=GEHEIM\nad.anynet.id=123456789\nad.security.permission_profiles._unattended_access.salt=SALZ\n");

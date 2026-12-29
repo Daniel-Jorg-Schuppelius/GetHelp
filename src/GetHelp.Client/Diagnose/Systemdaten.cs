@@ -24,7 +24,7 @@ internal static class Systemdaten {
     private static readonly string[] VpnNamen = ["VPN", "WireGuard", "TAP-Windows", "Fortinet", "AnyConnect"];
 
     public static readonly IReadOnlyList<Abschnitt> Alle = [
-        new(DiagnoseSchluessel.Fernwartung, "Fernwartung (AnyDesk)", Fernwartung),
+        new(DiagnoseSchluessel.Fernwartung, "Fernwartung", Fernwartung),
         new(DiagnoseSchluessel.Geraet, "Gerät", Geraet),
         new(DiagnoseSchluessel.Windows, "Windows", WindowsStand),
         new(DiagnoseSchluessel.Leistung, "Speicher und Leistung", Leistung),
@@ -46,18 +46,22 @@ internal static class Systemdaten {
 
     private static List<DiagnoseWert> Fernwartung() {
         var clients = AnyDesk.Suchen();
-        if (clients.Count == 0) {
-            return [new("AnyDesk", "nicht gefunden")];
+        var teamViewer = TeamViewer.Suchen();
+        if (clients.Count == 0 && teamViewer is null) {
+            return [new("AnyDesk und TeamViewer", "nicht gefunden")];
         }
-        var dienste = Wmi("SELECT Name, State FROM Win32_Service WHERE Name LIKE 'AnyDesk%'")
+        var dienste = Wmi("SELECT Name, State FROM Win32_Service WHERE Name LIKE 'AnyDesk%' OR Name LIKE 'TeamViewer%'")
             .ToDictionary(d => Text(d, "Name"), d => Text(d, "State"), StringComparer.OrdinalIgnoreCase);
+        string Zustand(string dienst) => !dienste.TryGetValue(dienst, out var stand) ? " (nicht installiert)" : stand == "Running" ? "" : " (Dienst läuft nicht)";
         var werte = new List<DiagnoseWert>();
         foreach (var c in clients) {
-            var zustand = !dienste.TryGetValue(c.Dienst, out var stand) ? " (nicht installiert)" : stand == "Running" ? "" : " (Dienst läuft nicht)";
-            werte.Add(new(c.Bezeichnung, AnyDesk.Lesbar(c.Id) + zustand));
+            werte.Add(new(c.Bezeichnung, AnyDesk.Lesbar(c.Id) + Zustand(c.Dienst)));
             if (c.Alias is not null) {
                 werte.Add(new(c.Bezeichnung + ", Alias", c.Alias));
             }
+        }
+        if (teamViewer is not null) {
+            werte.Add(new("TeamViewer", AnyDesk.Lesbar(teamViewer) + Zustand("TeamViewer")));
         }
         return werte;
     }
